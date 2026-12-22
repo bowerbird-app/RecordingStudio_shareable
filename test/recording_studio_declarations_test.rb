@@ -19,6 +19,8 @@ class RecordingStudioDeclarationsTest < ActiveSupport::TestCase
     assert_equal ["Workspace"], RecordingStudio.root_recordable_types
     assert_equal %w[Workspace Folder], RecordingStudio.allowed_parent_types_for("Folder")
     assert_equal %w[Workspace Folder], RecordingStudio.allowed_parent_types_for(Page)
+    assert_equal %w[Workspace Folder], RecordingStudio.allowed_parent_types_for(PressCoverage)
+    assert_equal %w[Workspace Folder], RecordingStudio.allowed_parent_types_for(PressKit)
   end
 
   test "root recordable creates a root recording" do
@@ -112,6 +114,8 @@ class RecordingStudioDeclarationsTest < ActiveSupport::TestCase
     refute RecordingStudio.capability_enabled?(:shareable, for: "Workspace")
     refute RecordingStudio.capability_enabled?(:shareable, for: "Folder")
     assert RecordingStudio.capability_enabled?(:shareable, for: "Page")
+    assert RecordingStudio.capability_enabled?(:shareable, for: "PressCoverage")
+    refute RecordingStudio.capability_enabled?(:shareable, for: "PressKit")
     assert RecordingStudio.capability_enabled?(:publishable, for: "Page")
   end
 

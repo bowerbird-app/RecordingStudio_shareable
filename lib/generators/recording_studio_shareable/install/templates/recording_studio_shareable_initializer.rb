@@ -15,4 +15,12 @@ RecordingStudioShareable.configure do |config|
   # config.title = ->(recordable) { recordable.try(:title) }
   # config.description = ->(recordable) { recordable.try(:description) }
   # config.image = ->(_recordable) { "https://cdn.example/card.png" }
+
+  # Optional host enrichment for named visual shares. Receives the recordable
+  # and the restored context hash. Return a Hash of related records.
+  # config.context_resolver = ->(recordable, context) { context }
+
+  # Visual shares need Ferrum and Chromium. Leave this unset for link-only hosts.
+  # config.image_renderer = :ferrum
+  # config.jpeg_quality = 85
 end

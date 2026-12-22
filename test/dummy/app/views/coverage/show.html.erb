@@ -1,0 +1,26 @@
+<% content_for :title, @coverage.title %>
+<% dummy_page_nav(title: "Coverage", back_url: coverage_index_path) %>
+
+<article id="coverage-article" class="mx-auto flex w-full max-w-2xl flex-col gap-6">
+  <div class="flex items-start justify-between gap-4">
+    <div class="min-w-0">
+      <%= render FlatPack::PageTitle::Component.new(
+        title: @coverage.title,
+        subtitle: "#{@coverage.outlet}. #{@coverage.quote}",
+        variant: :h1
+      ) %>
+    </div>
+    <%= share_button(
+      @coverage,
+      share: :announcement,
+      format: :story,
+      context: { press_kit: @press_kit },
+      shares: [:article, :coverage, :announcement]
+    ) %>
+  </div>
+
+  <p class="text-sm leading-6">
+    Download a story or square image, copy the caption, and grab the handles.
+    The <%= link_to "coverage list", coverage_index_path, class: "underline" %> uses one shared sheet.
+  </p>
+</article>

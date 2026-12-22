@@ -12,6 +12,10 @@ class ConfigurationTest < Minitest::Test
     assert_nil @configuration.public_url
     assert_equal RecordingStudioShareable::Configuration::DEFAULT_DESTINATIONS, @configuration.destinations
     assert_instance_of RecordingStudio::Hooks, @configuration.hooks
+    assert_equal 85, @configuration.jpeg_quality
+    assert_equal 15, @configuration.renderer_timeout
+    assert_equal 2, @configuration.renderer_concurrency
+    assert_nil @configuration.context_resolver
   end
 
   def test_merge_updates_known_attributes_and_ignores_unknown_keys

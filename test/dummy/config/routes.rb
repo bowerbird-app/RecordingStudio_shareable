@@ -7,6 +7,7 @@ Rails.application.routes.draw do
   mount RecordingStudio::Engine, at: "/recording_studio"
   mount RecordingStudioRootSwitchable::Engine, at: "/recording_studio_root_switchable"
   mount RecordingStudioPublishable::Engine, at: "/"
+  mount RecordingStudioShareable::Engine, at: "/recording_studio_shareable"
 
   # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
 
@@ -26,6 +27,8 @@ Rails.application.routes.draw do
   get "docs/methods", to: "docs#methods", as: :docs_methods
   get "press", to: "press#show", as: :press
   get "pages", to: "pages#index", as: :pages
+  get "coverage", to: "coverage#index", as: :coverage_index
+  get "coverage/story", to: "coverage#show", as: :coverage
 
   # Defines the root path route ("/")
   root "home#index"

@@ -14,6 +14,12 @@
       size: :md,
       href: press_path
     ) %>
+    <%= render FlatPack::Button::Component.new(
+      text: "Coverage",
+      style: :ghost,
+      size: :md,
+      href: coverage_index_path
+    ) %>
   </div>
 
   <% table = FlatPack::Table::Component.new(data: @rows, min_width: :sm, aria: { label: "Pages" }) %>

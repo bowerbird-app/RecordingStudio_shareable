@@ -104,11 +104,88 @@ The gem renders the sheet with FlatPack primitives so it can move to FlatPack's 
 
 - `RecordingStudioShareable::ShareButton::Component` opens the modal. `when_unavailable:` defaults to `:hide`, which renders nothing. `:disable` renders a disabled FlatPack button and a FlatPack tooltip with `unavailable_reason`. The disabled control has `aria-disabled`, stays reachable from the keyboard, points at the tooltip with `aria-describedby`, and contains no URL.
 - `RecordingStudioShareable::ShareModal::Component` shows the preview, the copy button, device share, and service buttons.
+- `share_button(record)` opens one lazy FlatPack modal for the page. Use it when a list has many share buttons.
 - `RecordingStudioShareable::CopyLink::Component` is a full-width primary `FlatPack::CopyButton` labelled "Copy link". `text:` is the URL it copies. The button shows "Copied" for a short time.
 - `RecordingStudioShareable::ShareLinks::Component` builds LinkedIn, X, Facebook, and email buttons. Those stay secondary and full width.
 - `recording-studio-shareable--share` reveals the device share button only when `navigator.share` exists.
 
-The dummy app opts `Page` into Shareable and Publishable. Sign in and open `/press` for the public page. `shareable_head_tags` defer to Publishable there. `/pages` is an admin list of a published page, a draft, and a scheduled page, each with the share button in `:disable` mode. `Folder` stays unshared.
+A share with no artwork component keeps this simple sheet: preview, Copy link, LinkedIn, X, Facebook, and Email.
+
+The dummy app opts `Page` into Shareable and Publishable. Sign in and open `/press` for the public page. `shareable_head_tags` defer to Publishable there. `/pages` is an admin list of a published page, a draft, and a scheduled page, each with the share button in `:disable` mode. `/coverage` is the visual share demo. `Folder` stays unshared.
+
+## Named shares and JPEG export
+
+A recordable can declare more than one named share. Each share has a label, optional URL, optional artwork ViewComponent, format list, caption, and handles.
+
+```ruby
+include RecordingStudio::Capabilities::Shareable.to(
+  default_share: :announcement,
+  shares: {
+    article: { label: "Article", url: ->(coverage) { coverage.public_path } },
+    announcement: {
+      label: "Announcement",
+      url: nil,
+      component: CoverageArtwork::Component,
+      formats: %i[story square],
+      caption: ->(coverage, context) { coverage.title },
+      handles: ["@studio"]
+    }
+  }
+)
+```
+
+Artwork components receive `recordable:`, `format:`, and `context:`. Formats are fixed presets owned by Shareable:
+
+- `:story` is 1080 × 1920
+- `:portrait` is 1080 × 1350
+- `:square` is 1080 × 1080
+- `:landscape` is 1200 × 630
+
+A share with artwork and no URL is valid. URL shares still follow the Publishable-first rule.
+
+```erb
+<%= share_button(@coverage, share: :announcement, format: :story, context: { press_kit: @press_kit }) %>
+<%= share_button(@coverage, shares: [:article, :coverage, :announcement], when_unavailable: :disable) %>
+```
+
+`context:` is signed on the server. Later requests restore those records by type and id. Shareable does not call Accessible. The host decides what HTML, URLs, captions, and handles to pass in.
+
+Mount the engine so the lazy sheet and JPEG endpoints can answer:
+
+```ruby
+mount RecordingStudioShareable::Engine, at: "/recording_studio_shareable"
+```
+
+`share_button` opens a navigable FlatPack modal. That sheet loads through a Turbo Frame, so the host needs Turbo.
+
+## Host enrichment
+
+```ruby
+RecordingStudioShareable.configure do |config|
+  config.context_resolver = ->(recordable, context) {
+    context[:press_kit] ||= PressKit.find_by(coverage: recordable)
+    context
+  }
+end
+```
+
+## Optional Ferrum setup
+
+Link-only hosts do not need Ferrum or Chromium. Visual shares do.
+
+```ruby
+gem "ferrum"
+```
+
+```ruby
+RecordingStudioShareable.configure do |config|
+  config.image_renderer = :ferrum
+  config.jpeg_quality = 85
+  config.browser_path = ENV["CHROME_PATH"]
+end
+```
+
+Shareable renders the artwork HTML at the preset viewport, waits for fonts and images, writes a JPEG, and caches it in `Rails.cache`. There are no Shareable tables and no background jobs.
 
 ## Not built yet
 

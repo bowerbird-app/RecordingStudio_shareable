@@ -15,6 +15,7 @@ class RecordingStudioTemplateTest < ActiveSupport::TestCase
     assert RecordingStudio.validate_recordable_declarations!
     assert_equal [ "Workspace" ], RecordingStudio.root_recordable_types
     assert_equal [ "Workspace", "Folder" ], RecordingStudio.allowed_parent_types_for("Page")
+    assert_equal [ "Workspace", "Folder" ], RecordingStudio.allowed_parent_types_for("PressCoverage")
   end
 
   test "dummy app schema keeps accessible grants and excludes removed core tables" do
@@ -94,7 +95,7 @@ class RecordingStudioTemplateTest < ActiveSupport::TestCase
     refute RecordingStudio.capability_enabled?(:shareable, for: Folder)
     assert RecordingStudio.capability_enabled?(:shareable, for: Page)
     assert RecordingStudio.capability_enabled?(:publishable, for: Page)
-    assert_equal [ "Page" ], RecordingStudio.configuration.enabled_recordable_types_for(:shareable)
+    assert_equal [ "Page", "PressCoverage" ], RecordingStudio.configuration.enabled_recordable_types_for(:shareable).sort
     assert_includes File.read(Rails.root.join("app/controllers/application_controller.rb")), "recording_studio_layout"
     refute_includes ApplicationController.ancestors.map(&:name), "RecordingStudio::UsesDefaultLayout"
   end

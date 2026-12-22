@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Named shares, optional artwork ViewComponents, and JPEG export at the story, portrait, square, and landscape presets.
+- `share_button` helper with one lazy FlatPack modal. Link-only shares keep the original sheet. The lazy sheet needs Turbo Frames.
+- Optional Ferrum renderer and `Rails.cache` for on-demand JPEGs. No migrations.
+
+### Upgrade notes
+- Existing `Shareable.to(public_url:)`, `SharePayload`, `shareable_head_tags`, and `ShareButton::Component` stay compatible.
+- Hosts that want JPEG export add `gem "ferrum"` and install Chromium. Link-only hosts do not.
+- Mount the engine if you use `share_button`, because the lazy sheet and JPEG endpoints live on engine routes.
+
 ## [0.7.1] - 2026-11-18
 
 ### Changed

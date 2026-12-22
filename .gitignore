@@ -51,6 +51,8 @@ test/dummy/config/credentials/*.key
 # Coverage
 coverage/
 test/dummy/coverage/
+!test/dummy/app/views/coverage/
+!test/dummy/app/views/coverage/**
 
 # Build artifacts
 *.gem

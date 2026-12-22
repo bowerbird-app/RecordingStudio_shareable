@@ -1,0 +1,122 @@
+# frozen_string_literal: true
+
+require "test_helper"
+require "devise/test/integration_helpers"
+
+class VisualShareTest < ActionDispatch::IntegrationTest
+  include Devise::Test::IntegrationHelpers
+
+  setup do
+    @user = User.find_or_create_by!(email: "visual-share@example.com") do |user|
+      user.password = "Password123!"
+      user.password_confirmation = "Password123!"
+    end
+    sign_in @user
+    CoverageShareDemo.ensure!
+    @coverage = CoverageShareDemo.featured
+    @press_kit = CoverageShareDemo.press_kit
+    @original_cache = Rails.cache
+    Rails.cache = ActiveSupport::Cache::MemoryStore.new
+    RecordingStudioShareable.configuration.image_renderer = :fake
+  end
+
+  teardown do
+    Rails.cache = @original_cache
+  end
+
+  test "coverage page keeps a lazy shared modal and visual share controls" do
+    get coverage_path
+
+    assert_response :success
+    assert_select "[data-shareable-sheet-url]"
+    assert_select "#shareable-sheet[data-controller~='flat-pack--modal']"
+    assert_select "#shareable-sheet turbo-frame"
+    assert_includes response.body, "@hotwired/turbo-rails"
+    refute_select "#shareable-sheet img[alt*='Story']"
+  end
+
+  test "coverage list shares one lazy modal across rows" do
+    get coverage_index_path
+
+    assert_response :success
+    assert_select "[data-shareable-sheet-url]", count: 2
+    assert_select "#shareable-sheet", count: 1
+  end
+
+  test "sheet for an artwork share renders download caption and handles" do
+    session = RecordingStudioShareable::ShareSession.for(
+      @coverage,
+      share: :announcement,
+      format: :story,
+      context: { press_kit: @press_kit }
+    )
+
+    get recording_studio_shareable.sheet_path(token: session.token)
+
+    assert_response :success
+    assert_select "[aria-label='Download JPEG']"
+    assert_select "[aria-label='Copy caption']"
+    assert_select "[aria-label='Copy @bowerbirdstudio']"
+    assert_select "img[alt='Announcement Story image']"
+    refute_select "[aria-label='Share on LinkedIn']"
+  end
+
+  test "article sheet keeps the simple link share ui" do
+    session = RecordingStudioShareable::ShareSession.for(@coverage, share: :article)
+
+    get recording_studio_shareable.sheet_path(token: session.token)
+
+    assert_response :success
+    assert_select "button[aria-label='Copy link']"
+    assert_select "[aria-label='Share on LinkedIn']"
+    refute_select "[aria-label='Download JPEG']"
+  end
+
+  test "jpeg endpoint returns a cached image and rejects a tampered token" do
+    session = RecordingStudioShareable::ShareSession.for(
+      @coverage,
+      share: :announcement,
+      format: :square,
+      context: { press_kit: @press_kit }
+    )
+
+    get recording_studio_shareable.image_path(token: session.token)
+
+    assert_response :success
+    assert_equal "image/jpeg", response.media_type
+    size = RecordingStudioShareable::JpegInfo.dimensions(response.body)
+    assert_equal({ width: 1080, height: 1080 }, size)
+
+    get recording_studio_shareable.image_path(token: session.token)
+    assert_response :success
+
+    get recording_studio_shareable.image_path(token: "not-a-token")
+    assert_response :forbidden
+  end
+
+  test "revoked context is rejected" do
+    session = RecordingStudioShareable::ShareSession.for(
+      @coverage,
+      share: :announcement,
+      format: :story,
+      context: { press_kit: @press_kit }
+    )
+    payload = session.token_payload
+    payload["context"]["press_kit"]["version"] = "stale"
+    token = RecordingStudioShareable::ShareToken.generate(payload)
+
+    get recording_studio_shareable.image_path(token: token)
+
+    assert_response :forbidden
+  end
+
+  test "legacy press page still renders the simple share modal" do
+    PageShareDemo.ensure!
+    get press_path
+
+    assert_response :success
+    assert_select "#share-page[role='dialog'], #share-page [role='dialog']"
+    assert_select "button[aria-label='Copy link']"
+    refute_select "[aria-label='Download JPEG']"
+  end
+end

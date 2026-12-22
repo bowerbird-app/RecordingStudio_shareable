@@ -23,6 +23,10 @@ module RecordingStudioShareable
     initializer "recording_studio_shareable.helpers" do
       ActiveSupport.on_load(:action_controller_base) do
         helper RecordingStudioShareable::HeadTags
+        helper RecordingStudioShareable::ShareHelper
+      end
+      ActiveSupport.on_load(:action_view) do
+        include RecordingStudioShareable::ShareHelper
       end
     end
 

@@ -11,6 +11,8 @@ RecordingStudio.configure do |config|
     "Workspace",
     "Folder",
     "Page",
+    "PressKit",
+    "PressCoverage",
     "RecordingStudioPublishable::Publishable",
     "RecordingStudioAttachable::Attachment"
   ]
