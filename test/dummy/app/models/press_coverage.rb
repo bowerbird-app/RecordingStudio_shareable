@@ -6,11 +6,13 @@ class PressCoverage < ApplicationRecord
     shares: {
       article: {
         label: "Article",
+        icon: "newspaper",
         url: ->(coverage) { "https://press.example/coverage/#{coverage.id}" },
         destinations: %i[copy linkedin x facebook email]
       },
       coverage: {
         label: "Coverage",
+        icon: "photo",
         component: CoverageArtwork::Component,
         formats: %i[story portrait square landscape],
         caption: lambda { |coverage, context|
@@ -28,6 +30,7 @@ class PressCoverage < ApplicationRecord
       },
       announcement: {
         label: "Announcement",
+        icon: "megaphone",
         url: nil,
         component: CoverageArtwork::Component,
         formats: %i[story square],

@@ -1,12 +1,14 @@
 # frozen_string_literal: true
 
 require_relative "preview"
+require_relative "switchers"
 
 module RecordingStudioShareable
   module VisualShare
     # Artwork sheet: switchers, JPEG preview, download, caption, and handles.
     class Component < ViewComponent::Base
       include Preview
+      include Switchers
 
       def initialize(session:)
         super()
@@ -38,37 +40,6 @@ module RecordingStudioShareable
             recording_studio_shareable__share_image_url_value: helpers.shareable_image_path(@session),
             recording_studio_shareable__share_filename_value: @session.download_filename
           }
-        }
-      end
-
-      def share_switcher
-        return unless @session.switchable_shares?
-
-        segmented_switcher(@session.eligible_shares) do |share|
-          switcher_button(share.label, share.key == @session.share_key, share.key, @session.format.key)
-        end
-      end
-
-      def format_switcher
-        return unless @session.switchable_formats?
-
-        segmented_switcher(@session.formats) do |format|
-          switcher_button(format.label, format.key == @session.format.key, @session.share_key, format.key)
-        end
-      end
-
-      def segmented_switcher(items, &)
-        render FlatPack::SegmentedButtons::Component.new(size: :sm) do |group|
-          items.each { |item| group.button(**yield(item)) }
-        end
-      end
-
-      def switcher_button(text, selected, share, format)
-        {
-          text: text,
-          selected: selected,
-          href: helpers.shareable_sheet_path(@session, share: share, format: format),
-          data: { fp_nav: "replace" }
         }
       end
 

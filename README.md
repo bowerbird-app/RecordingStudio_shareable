@@ -115,7 +115,7 @@ The dummy app opts `Page` into Shareable and Publishable. Sign in and open `/pre
 
 ## Named shares and JPEG export
 
-A recordable can declare more than one named share. Each share has a label, optional URL, optional artwork ViewComponent, format list, caption, and handles.
+A recordable can declare more than one named share. Each share has a label, optional Heroicon name, optional URL, optional artwork ViewComponent, format list, caption, and handles. The visual sheet shows those shares and formats as FlatPack icon buttons. A share with no `icon:` uses `share`. Format buttons use `device-phone-mobile`, `photo`, `photo`, and `rectangle-group` for story, portrait, square, and landscape.
 
 ```ruby
 include RecordingStudio::Capabilities::Shareable.to(
@@ -124,6 +124,7 @@ include RecordingStudio::Capabilities::Shareable.to(
     article: { label: "Article", url: ->(coverage) { coverage.public_path } },
     announcement: {
       label: "Announcement",
+      icon: "megaphone",
       url: nil,
       component: CoverageArtwork::Component,
       formats: %i[story square],

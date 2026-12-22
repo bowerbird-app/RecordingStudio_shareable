@@ -63,6 +63,14 @@ class VisualShareUnitsTest < Minitest::Test
     assert_includes error.message, "Hash or a ViewComponent"
   end
 
+  def test_named_share_defaults_and_overrides_the_icon
+    default_share = RecordingStudioShareable::NamedShare.new(:card, label: "Card")
+    custom_share = RecordingStudioShareable::NamedShare.new(:card, label: "Card", icon: "megaphone")
+
+    assert_equal "share", default_share.icon
+    assert_equal "megaphone", custom_share.icon
+  end
+
   def test_share_token_round_trip_and_rejects_garbage
     token = RecordingStudioShareable::ShareToken.generate("share" => "card")
     payload = RecordingStudioShareable::ShareToken.verify(token)

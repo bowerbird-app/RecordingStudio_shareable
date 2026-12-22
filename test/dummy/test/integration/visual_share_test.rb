@@ -58,6 +58,12 @@ class VisualShareTest < ActionDispatch::IntegrationTest
     assert_select "[aria-label='Copy caption']"
     assert_select "[aria-label='Copy @bowerbirdstudio']"
     assert_select "img[alt='Announcement Story image']"
+    assert_select "a.fp-button-current[aria-current='page']", text: /Announcement/
+    assert_select "a[data-fp-nav='replace']", minimum: 4
+    assert_select "a", text: /Article/
+    assert_select "a", text: /Story/
+    assert_select "a", text: /Square/
+    refute_select "div.inline-flex.shadow-sm"
     refute_select "[aria-label='Share on LinkedIn']"
   end
 

@@ -7,7 +7,9 @@ module RecordingStudioShareable
     DEFAULT_KEY = :link
     DEFAULT_FORMATS = %i[story portrait square landscape].freeze
 
-    attr_reader :key, :label, :url, :component, :formats, :caption, :handles,
+    DEFAULT_ICON = "share"
+
+    attr_reader :key, :label, :icon, :url, :component, :formats, :caption, :handles,
                 :destinations, :eligible, :unavailable_reason
 
     def self.legacy(options = {})
@@ -56,6 +58,7 @@ module RecordingStudioShareable
     def assign_identity(key, options)
       @key = key.to_s.strip.downcase.to_sym
       @label = options[:label].presence || @key.to_s.tr("_", " ").capitalize
+      @icon = options[:icon].presence || DEFAULT_ICON
       @url = options[:url]
       @url_explicit = options.key?(:url)
       @eligible = options[:eligible]
