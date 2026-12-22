@@ -81,7 +81,7 @@ class RecordingStudioShareableTest < Minitest::Test
     assert_includes gemfile, 'github: "bowerbird-app/RecordingStudio_icons", tag: "v0.4.1"'
     assert_includes gemfile, 'github: "bowerbird-app/RecordingStudio_logs", tag: "v0.8.1"'
     refute_includes gemfile, 'github: "bowerbird-app/RecordingStudio_logs", tag: "v0.8.0"'
-    assert_includes gemfile, 'gem "puma", "8.1.0"'
+    assert_includes gemfile, 'gem "puma", ">= 8.1.2"'
     assert_includes gemfile, 'gem "msgpack", ">= 1.8.7"'
 
     root_gemfile = File.read(File.expand_path("../Gemfile", __dir__))

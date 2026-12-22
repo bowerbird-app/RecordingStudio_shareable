@@ -12,6 +12,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `share_button` helper with one lazy FlatPack modal. Link-only shares keep the original sheet. The lazy sheet needs Turbo Frames.
 - Optional Ferrum renderer and `Rails.cache` for on-demand JPEGs. No migrations.
 
+### Changed
+- Dummy lockfile pins Brakeman `8.1.1`, Puma `8.2.0`, Rack `3.2.9`, and the related Kamal/net-ssh updates. Dummy Puma is `>= 8.1.2`. Development Ruby is `3.3.14`.
+
 ### Upgrade notes
 - Existing `Shareable.to(public_url:)`, `SharePayload`, `shareable_head_tags`, and `ShareButton::Component` stay compatible.
 - Hosts that want JPEG export add `gem "ferrum"` and install Chromium. Link-only hosts do not.
