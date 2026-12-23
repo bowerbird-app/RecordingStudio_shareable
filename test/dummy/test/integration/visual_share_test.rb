@@ -44,7 +44,7 @@ class VisualShareTest < ActionDispatch::IntegrationTest
     assert_select "#shareable-sheet", count: 1
   end
 
-  test "sheet for an artwork share renders download caption and handles" do
+  test "sheet for an artwork share renders download caption and copy actions" do
     session = RecordingStudioShareable::ShareSession.for(
       @coverage,
       share: :announcement,
@@ -58,7 +58,9 @@ class VisualShareTest < ActionDispatch::IntegrationTest
     assert_select "[aria-label='Download image']"
     assert_select "[aria-label='Copy image']"
     assert_select "[aria-label='Copy caption']"
-    assert_select "[aria-label='Copy @bowerbirdstudio']"
+    assert_select "[aria-label='Copy link']"
+    refute_select "[aria-label='Copy @bowerbirdstudio']"
+    refute_select ".flat-pack-modal__body p", text: /press\.example/
     assert_select ".fp-modal--split[data-aside-position='left'][data-aside-width='half']"
     assert_select ".flat-pack-modal__aside img[alt='Pinterest Story image']"
     assert_select ".flat-pack-modal__aside img.rounded-xl.shadow-md"
@@ -81,7 +83,6 @@ class VisualShareTest < ActionDispatch::IntegrationTest
     assert_select "a[aria-label='Pinterest'] svg"
     assert_select "[aria-label='Copy caption'].fp-control-size-md"
     assert_select "[aria-label='Copy link'].fp-control-size-md"
-    assert_select "[aria-label='Copy @bowerbirdstudio'].fp-control-size-md"
     refute_select ".fp-control-size-sm"
     refute_select "[role='tooltip']"
     refute_select "[data-flat-pack--tooltip-placement-value]"
@@ -92,6 +93,8 @@ class VisualShareTest < ActionDispatch::IntegrationTest
     refute_select "textarea#shareable-caption[readonly]"
     assert_select "[data-flat-pack--clipboard-target-value='shareable-caption'] [aria-label='Copy caption']"
     assert_select "[aria-label='Copy link']"
+    assert_operator response.body.index('aria-label="Copy link"'), :<, response.body.rindex('aria-label="Copy caption"')
+    assert_operator response.body.index('id="shareable-caption"'), :<, response.body.index('aria-label="Copy link"')
     refute_select "p", text: "Share directly"
     refute_select "[aria-label='Share on LinkedIn']"
     refute_select "[aria-label='Share on X']"
@@ -112,9 +115,13 @@ class VisualShareTest < ActionDispatch::IntegrationTest
     assert_nil session.url
     assert_select "p", text: "Caption"
     assert_select "textarea#shareable-caption[name='caption']", text: session.caption
+    assert_select "[aria-label='Copy caption'].fp-control-size-md"
+    assert_operator response.body.index('id="shareable-caption"'), :<, response.body.index('aria-label="Copy caption"')
     refute_select "p", text: "Share directly"
     refute_select "[aria-label='Share on LinkedIn']"
     refute_select "[aria-label='Copy link']"
+    refute_select "[aria-label='Copy @bowerbirdstudio']"
+    refute_select "[aria-label='Copy @nightowlpress']"
   end
 
   test "article sheet keeps the simple link share ui" do

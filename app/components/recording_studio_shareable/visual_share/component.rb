@@ -31,7 +31,6 @@ module RecordingStudioShareable
         [
           share_switcher,
           caption_section,
-          copy_handles,
           native_share
         ].compact
       end

@@ -157,7 +157,7 @@ Mount the engine so the lazy sheet and JPEG endpoints can answer:
 mount RecordingStudioShareable::Engine, at: "/recording_studio_shareable"
 ```
 
-`share_button` opens one FlatPack modal. The sheet loads when Share is clicked. A visual share puts the format switcher, JPEG preview, Download image, and Copy image in the left modal aside. The right column shows an editable caption, Copy caption, and, when a public URL exists, the display URL with Copy link. A link-only share stays a single column.
+`share_button` opens one FlatPack modal. The sheet loads when Share is clicked. A visual share puts the format switcher, JPEG preview, Download image, and Copy image in the left modal aside. The right column shows an editable caption. Copy link and Copy caption sit in a right-justified row under the textarea. Copy link appears only when a public URL exists. Copy caption appears only when a caption exists. The visual sheet does not print the URL or handle copy buttons. A link-only share stays a single column.
 
 ## Host enrichment
 
