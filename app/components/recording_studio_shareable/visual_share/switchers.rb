@@ -2,7 +2,7 @@
 
 module RecordingStudioShareable
   module VisualShare
-    # Share switcher is icon-only with tooltips. Format switcher keeps labels.
+    # Share switcher is icon-only with tooltips. Format switcher is a segmented control.
     module Switchers
       private
 
@@ -17,15 +17,27 @@ module RecordingStudioShareable
       def format_switcher
         return unless @session.switchable_formats?
 
-        button_row(@session.formats) do |format|
-          switcher_button(
-            text: format.label,
-            icon: format.icon,
-            selected: format.key == @session.format.key,
-            share: @session.share_key,
-            format: format.key
-          )
+        content_tag(:div, class: "flex justify-center") do
+          render format_segments
         end
+      end
+
+      def format_segments
+        FlatPack::SegmentedButtons::Component.new(indicator: :slide, size: :sm).tap do |group|
+          @session.formats.each do |format|
+            group.button(**format_segment(format))
+          end
+        end
+      end
+
+      def format_segment(format)
+        path = helpers.shareable_sheet_path(@session, share: @session.share_key, format: format.key)
+        {
+          text: format.label,
+          selected: format.key == @session.format.key,
+          href: path,
+          data: { shareable_sheet_url: path }
+        }
       end
 
       def share_switcher_control(share)
@@ -36,30 +48,15 @@ module RecordingStudioShareable
       end
 
       def share_switcher_button(share, selected)
-        switcher_button(
-          text: share.label,
-          icon: share.icon,
-          selected: selected,
-          share: share.key,
-          format: @session.format.key
-        ).merge(icon_only: true, aria: { label: share.label })
+        path = helpers.shareable_sheet_path(@session, share: share.key, format: @session.format.key)
+        share_switcher_options(share, selected, path)
       end
 
-      def button_row(items, &)
-        content_tag(:div, class: "flex flex-wrap gap-2") do
-          safe_join(items.map { |item| render FlatPack::Button::Component.new(**yield(item)) })
-        end
-      end
-
-      def switcher_button(text:, icon:, selected:, share:, format:)
+      def share_switcher_options(share, selected, path)
         {
-          text: text,
-          icon: icon,
-          style: selected ? :primary : :secondary,
-          size: :sm,
-          current: selected,
-          href: helpers.shareable_sheet_path(@session, share: share, format: format),
-          data: { shareable_sheet_url: helpers.shareable_sheet_path(@session, share: share, format: format) }
+          text: share.label, icon: share.icon, style: selected ? :primary : :secondary,
+          size: :sm, current: selected, icon_only: true, href: path,
+          aria: { label: share.label }, data: { shareable_sheet_url: path }
         }
       end
     end

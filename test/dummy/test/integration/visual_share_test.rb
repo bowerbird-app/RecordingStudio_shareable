@@ -55,12 +55,18 @@ class VisualShareTest < ActionDispatch::IntegrationTest
     get recording_studio_shareable.sheet_path(token: session.token)
 
     assert_response :success
-    assert_select "[aria-label='Download JPEG']"
+    assert_select "[aria-label='Download image']"
+    assert_select "[aria-label='Copy image']"
     assert_select "[aria-label='Copy caption']"
     assert_select "[aria-label='Copy @bowerbirdstudio']"
     assert_select ".fp-modal--split[data-aside-position='left'][data-aside-width='half']"
     assert_select ".flat-pack-modal__aside img[alt='Pinterest Story image']"
+    assert_select ".flat-pack-modal__aside img.rounded-xl.shadow-md"
     assert_select ".flat-pack-modal__aside", text: /1080 × 1920/
+    assert_select ".flat-pack-modal__aside [aria-label='Download image']"
+    assert_select ".flat-pack-modal__aside [aria-label='Copy image']"
+    assert_select ".flat-pack-modal__aside [aria-pressed='true']", text: /Story/
+    assert_select ".flat-pack-modal__body [aria-label='Download image']", count: 0
     assert_select "a.fp-button-current[aria-current='page'][aria-label='Pinterest']"
     assert_select "a[data-shareable-sheet-url]", minimum: 4
     refute_select "a[data-fp-nav='replace']"
@@ -71,10 +77,34 @@ class VisualShareTest < ActionDispatch::IntegrationTest
     assert_select "[role='tooltip']", text: /Instagram/
     assert_select "[role='tooltip']", text: /Pinterest/
     assert_select "[data-flat-pack--tooltip-placement-value='bottom']", minimum: 3
-    assert_select "a", text: /Story/
-    assert_select "a", text: /Square/
-    refute_select "div.inline-flex.shadow-sm"
+    assert_select "a, button", text: /Story/
+    assert_select "a, button", text: /Square/
+    assert_select "p", text: "Caption"
+    assert_select "p", text: session.caption
+    assert_select "p", text: "Share directly"
+    assert_select "[aria-label='Share on LinkedIn'] svg"
+    assert_select "[aria-label='Share on X'] svg"
+    assert_select "[aria-label='Copy link']"
+    refute_select "[aria-label='Download JPEG']"
+  end
+
+  test "instagram artwork sheet omits link destinations when no public url exists" do
+    session = RecordingStudioShareable::ShareSession.for(
+      @coverage,
+      share: :coverage,
+      format: :story,
+      context: { press_kit: @press_kit }
+    )
+
+    get recording_studio_shareable.sheet_path(token: session.token)
+
+    assert_response :success
+    assert_nil session.url
+    assert_select "p", text: "Caption"
+    assert_select "p", text: session.caption
+    refute_select "p", text: "Share directly"
     refute_select "[aria-label='Share on LinkedIn']"
+    refute_select "[aria-label='Copy link']"
   end
 
   test "article sheet keeps the simple link share ui" do
@@ -87,6 +117,7 @@ class VisualShareTest < ActionDispatch::IntegrationTest
     assert_select "[aria-label='Share on LinkedIn'] svg"
     refute_select ".fp-modal--split"
     refute_select ".flat-pack-modal__aside"
+    refute_select "[aria-label='Download image']"
     refute_select "[aria-label='Download JPEG']"
   end
 
@@ -135,6 +166,7 @@ class VisualShareTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "#share-page[role='dialog'], #share-page [role='dialog']"
     assert_select "button[aria-label='Copy link']"
+    refute_select "[aria-label='Download image']"
     refute_select "[aria-label='Download JPEG']"
   end
 end

@@ -223,4 +223,47 @@ export default class extends Controller {
     link.download = this.filenameValue || "share.jpg"
     link.click()
   }
+
+  async copyImage(event) {
+    event.preventDefault()
+    if (!this.hasImageUrlValue || !this.imageUrlValue) {
+      this.announceCopyImage("This image is not ready to copy.", "warning")
+      return
+    }
+
+    try {
+      if (!navigator.clipboard || typeof navigator.clipboard.write !== "function" || typeof ClipboardItem === "undefined") {
+        this.announceCopyImage("This browser cannot copy the image. Download it instead.", "warning")
+        return
+      }
+
+      const png = await this.pngBlob()
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": png })])
+      this.announceCopyImage("Image copied.", "success")
+    } catch (_error) {
+      this.announceCopyImage("This browser cannot copy the image. Download it instead.", "warning")
+    }
+  }
+
+  async pngBlob() {
+    const response = await fetch(this.imageUrlValue, { credentials: "same-origin" })
+    if (!response.ok) throw new Error("image")
+
+    const blob = await response.blob()
+    const bitmap = await createImageBitmap(blob)
+    const canvas = document.createElement("canvas")
+    canvas.width = bitmap.width
+    canvas.height = bitmap.height
+    canvas.getContext("2d").drawImage(bitmap, 0, 0)
+    bitmap.close()
+
+    const png = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"))
+    if (!png) throw new Error("png")
+
+    return png
+  }
+
+  announceCopyImage(text, style) {
+    document.dispatchEvent(new CustomEvent("toast:add", { detail: { text: text, style: style } }))
+  }
 }

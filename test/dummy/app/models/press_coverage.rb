@@ -31,7 +31,7 @@ class PressCoverage < ApplicationRecord
       announcement: {
         label: "Pinterest",
         icon: "pinterest",
-        url: nil,
+        url: ->(coverage) { "https://press.example/coverage/#{coverage.id}" },
         component: CoverageArtwork::Component,
         formats: %i[story square],
         caption: ->(coverage, _context) { "Print this: #{coverage.title}" },

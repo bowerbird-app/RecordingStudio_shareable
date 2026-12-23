@@ -46,6 +46,7 @@ module RecordingStudioShareable
           id: @modal_id,
           title: "Share",
           size: :"2xl",
+          scroll: :page,
           aside_position: :left,
           aside_width: :half,
           data: visual_stimulus_data

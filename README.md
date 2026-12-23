@@ -115,7 +115,7 @@ The dummy app opts `Page` into Shareable and Publishable. Sign in and open `/pre
 
 ## Named shares and JPEG export
 
-A recordable can declare more than one named share. Each share has a label, optional FlatPack icon name, optional URL, optional artwork ViewComponent, format list, caption, and handles. `icon:` accepts any FlatPack icon, including brand marks such as `linkedin`, `instagram`, `pinterest`, and `x`. The visual sheet shows named shares as icon-only FlatPack buttons with a tooltip for the share name. Format buttons keep the icon and the format name. A share with no `icon:` uses `share`. Format buttons use `device-phone-mobile`, `photo`, `photo`, and `rectangle-group` for story, portrait, square, and landscape.
+A recordable can declare more than one named share. Each share has a label, optional FlatPack icon name, optional URL, optional artwork ViewComponent, format list, caption, and handles. `icon:` accepts any FlatPack icon, including brand marks such as `linkedin`, `instagram`, `pinterest`, and `x`. The visual sheet shows named shares as icon-only FlatPack buttons with a tooltip for the share name. Formats use FlatPack SegmentedButtons at the top of the left aside. A share with no `icon:` uses `share`.
 
 ```ruby
 include RecordingStudio::Capabilities::Shareable.to(
@@ -157,7 +157,7 @@ Mount the engine so the lazy sheet and JPEG endpoints can answer:
 mount RecordingStudioShareable::Engine, at: "/recording_studio_shareable"
 ```
 
-`share_button` opens one FlatPack modal. The sheet loads when Share is clicked. A visual share puts the JPEG preview in the left modal aside. A link-only share stays a single column.
+`share_button` opens one FlatPack modal. The sheet loads when Share is clicked. A visual share puts the format switcher, JPEG preview, Download image, and Copy image in the left modal aside. The right column shows the caption and, when a public URL exists, a Share directly row. A link-only share stays a single column.
 
 ## Host enrichment
 

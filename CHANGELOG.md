@@ -21,6 +21,8 @@ This branch ships as `0.7.2`.
 - Dummy lockfile pins Brakeman `8.1.1`, Puma `8.2.0`, Rack `3.2.9`, and the related Kamal/net-ssh updates. Dummy Puma is `>= 8.1.2`. Development Ruby is `3.3.14`.
 - Dummy and development lockfiles pin FlatPack `v0.5.34`. Dummy importmap pins FlatPack `focus_trap`, `click_outside`, `positioning`, `remote_query`, and `reorder_items`, and drops the removed `flat_pack/heroicons` pin.
 - Visual share sheets use the FlatPack modal aside. Link-only sheets stay single-column.
+- The visual aside holds the format switcher, JPEG preview, Download image, and Copy image. The right column shows the caption card and, when a public URL exists, Share directly.
+- Dummy announcement coverage now has a public URL so the visual sheet can show Share directly. Instagram coverage still has no URL.
 - Dummy coverage shares use the `linkedin`, `instagram`, and `pinterest` marks so the visual sheet can show FlatPack brand icons.
 - Ferrum waits up to 30 seconds for Chromium to start, instead of Ferrum's 10 second default.
 
