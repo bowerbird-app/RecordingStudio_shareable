@@ -5,18 +5,21 @@ require_relative "switchers"
 
 module RecordingStudioShareable
   module VisualShare
-    # Artwork sheet: switchers, JPEG preview, download, caption, and handles.
+    # Artwork sheet: switchers, download, caption, and handles. Preview lives in the modal aside.
     class Component < ViewComponent::Base
       include Preview
       include Switchers
 
-      def initialize(session:)
+      def initialize(session:, part: :body)
         super()
         @session = session
+        @part = part.to_sym
       end
 
       def call
-        content_tag(:div, class: "flex flex-col gap-5", **controller_attributes) do
+        return preview_aside if @part == :aside
+
+        content_tag(:div, class: "flex flex-col gap-5") do
           safe_join(sheet_parts)
         end
       end
@@ -25,22 +28,9 @@ module RecordingStudioShareable
 
       def sheet_parts
         [
-          share_switcher, format_switcher, preview, download_action,
-          native_share, copy_actions, toast_region
+          share_switcher, format_switcher, download_action,
+          native_share, copy_actions
         ].compact
-      end
-
-      def controller_attributes
-        {
-          data: {
-            controller: "recording-studio-shareable--share",
-            recording_studio_shareable__share_url_value: @session.url.to_s,
-            recording_studio_shareable__share_title_value: @session.title.to_s,
-            recording_studio_shareable__share_text_value: @session.caption.to_s,
-            recording_studio_shareable__share_image_url_value: helpers.shareable_image_path(@session),
-            recording_studio_shareable__share_filename_value: @session.download_filename
-          }
-        }
       end
 
       def download_action
@@ -88,10 +78,6 @@ module RecordingStudioShareable
         @session.handles.map do |handle|
           render CopyValue::Component.new(text: handle[:value], label: "Copy #{handle[:label]}")
         end
-      end
-
-      def toast_region
-        helpers.render(partial: "recording_studio_shareable/toasts")
       end
     end
   end

@@ -57,7 +57,7 @@ module RecordingStudioShareable
     end
 
     def share_button_data(session)
-      { modal_id: MODAL_ID, shareable_sheet_url: shareable_sheet_path(session) }
+      { shareable_sheet_url: shareable_sheet_path(session) }
     end
 
     def render_disabled_share_button(session)

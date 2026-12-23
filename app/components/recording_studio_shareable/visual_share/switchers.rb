@@ -59,7 +59,7 @@ module RecordingStudioShareable
           size: :sm,
           current: selected,
           href: helpers.shareable_sheet_path(@session, share: share, format: format),
-          data: { fp_nav: "replace" }
+          data: { shareable_sheet_url: helpers.shareable_sheet_path(@session, share: share, format: format) }
         }
       end
     end

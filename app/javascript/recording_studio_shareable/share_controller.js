@@ -10,63 +10,133 @@ export default class extends Controller {
     this.opener = null
     this.prepareSheet = this.prepareSheet.bind(this)
     this.restoreFocus = this.restoreFocus.bind(this)
-    this.guardStaleSheet = this.guardStaleSheet.bind(this)
-    document.addEventListener("click", this.prepareSheet, true)
-    document.addEventListener("turbo:before-frame-render", this.guardStaleSheet)
-    this.bindModalClose()
+    if (this.loader) {
+      document.addEventListener("click", this.prepareSheet, true)
+      this.bindModalClose()
+    }
     this.revealNativeShare()
     this.syncPreviewIfReady()
   }
 
   disconnect() {
+    if (!this.loader) return
+
     document.removeEventListener("click", this.prepareSheet, true)
-    document.removeEventListener("turbo:before-frame-render", this.guardStaleSheet)
     this.unbindModalClose()
   }
 
-  prepareSheet(event) {
+  get loader() {
+    return this.element.dataset.shareableLoader === "true"
+  }
+
+  async prepareSheet(event) {
     const trigger = event.target.closest("[data-shareable-sheet-url]")
     if (!trigger) return
 
     const url = trigger.getAttribute("data-shareable-sheet-url")
-    const modalId = trigger.getAttribute("data-modal-id")
-    const modal = modalId ? document.getElementById(modalId) : null
-    if (!url || !modal) return
-
-    this.opener = trigger
-    this.sheetRequest += 1
-    modal.dataset.shareableSheetRequest = String(this.sheetRequest)
-    modal.dataset.shareableSheetUrl = url
-    modal.setAttribute("data-flat-pack--navigable-src-value", url)
-    const frame = modal.querySelector("turbo-frame")
-    if (!frame) return
-
-    frame.dataset.shareableSheetRequest = String(this.sheetRequest)
-    frame.removeAttribute("complete")
-    frame.setAttribute("src", url)
-  }
-
-  guardStaleSheet(event) {
-    const frame = event.target
-    if (!(frame instanceof HTMLElement) || !frame.dataset.shareableSheetRequest) return
-
-    const modal = frame.closest("[data-shareable-sheet-request]")
-    if (!modal) return
-    if (frame.dataset.shareableSheetRequest === modal.dataset.shareableSheetRequest) return
+    if (!url) return
 
     event.preventDefault()
+    event.stopPropagation()
+    this.opener = trigger
+    const request = ++this.sheetRequest
+    const wasOpen = this.modalIsOpen()
+
+    try {
+      const response = await fetch(url, { headers: { Accept: "text/html" }, credentials: "same-origin" })
+      if (request !== this.sheetRequest) return
+
+      const html = await response.text()
+      const next = new DOMParser().parseFromString(html, "text/html").getElementById("shareable-sheet")
+      if (!next) return
+
+      this.installSheet(next, { open: !wasOpen })
+    } catch (_error) {
+      return
+    }
+  }
+
+  installSheet(next, { open }) {
+    const current = document.getElementById("shareable-sheet")
+    if (!current) return
+
+    if (this.modalIsOpen()) {
+      this.copyShareValues(current, next)
+      const nextDialog = next.querySelector("[role='dialog']")
+      const dialog = current.querySelector("[role='dialog']")
+      if (nextDialog && dialog) {
+        dialog.replaceWith(nextDialog)
+        this.keepDialogOpen(nextDialog)
+      }
+      this.refreshSheet(current)
+      return
+    }
+
+    const reopen = this.modalIsOpen() || open
+    current.replaceWith(next)
+    this.bindModalClose()
+    if (!reopen) return
+
+    this.afterConnect(() => this.openModal(document.getElementById("shareable-sheet")))
+  }
+
+  keepDialogOpen(dialog) {
+    dialog.classList.remove("opacity-0", "scale-95")
+    dialog.style.opacity = "1"
+    dialog.style.scale = "1"
+  }
+
+  afterConnect(callback) {
+    requestAnimationFrame(() => requestAnimationFrame(callback))
+  }
+
+  copyShareValues(current, next) {
+    const prefix = "data-recording-studio-shareable--share-"
+    Array.from(current.attributes).forEach((attribute) => {
+      if (attribute.name.startsWith(prefix)) current.removeAttribute(attribute.name)
+    })
+    Array.from(next.attributes).forEach((attribute) => {
+      if (attribute.name.startsWith(prefix)) current.setAttribute(attribute.name, attribute.value)
+    })
+  }
+
+  refreshSheet(modal) {
+    this.afterConnect(() => {
+      const share = this.application.getControllerForElementAndIdentifier(
+        modal,
+        "recording-studio-shareable--share"
+      )
+      share?.revealNativeShare()
+      share?.syncPreviewIfReady()
+    })
+  }
+
+  modalIsOpen() {
+    const modal = document.getElementById("shareable-sheet")
+    return Boolean(modal && modal.classList.contains("flex") && modal.getAttribute("aria-hidden") === "false")
+  }
+
+  openModal(modal, attempt = 0) {
+    if (!modal) return
+
+    const controller = this.application.getControllerForElementAndIdentifier(modal, "flat-pack--modal")
+    if (controller) {
+      controller.open()
+      return
+    }
+    if (attempt >= 8) return
+
+    requestAnimationFrame(() => this.openModal(modal, attempt + 1))
   }
 
   bindModalClose() {
-    this.modalElement = this.element.id ? this.element : this.element.querySelector("[id]")
-    if (!this.modalElement) this.modalElement = document.getElementById("shareable-sheet")
-    this.modalElement?.addEventListener("close", this.restoreFocus)
-    this.modalElement?.addEventListener("flat-pack--modal:close", this.restoreFocus)
+    this.unbindModalClose()
+    this.modalElement = document.getElementById("shareable-sheet")
+    this.modalElement?.addEventListener("flat-pack:modal-closed", this.restoreFocus)
   }
 
   unbindModalClose() {
-    this.modalElement?.removeEventListener("close", this.restoreFocus)
-    this.modalElement?.removeEventListener("flat-pack--modal:close", this.restoreFocus)
+    this.modalElement?.removeEventListener("flat-pack:modal-closed", this.restoreFocus)
   }
 
   restoreFocus() {

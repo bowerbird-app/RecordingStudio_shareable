@@ -28,6 +28,8 @@ class PressPageTest < ActionDispatch::IntegrationTest
     assert_select "img[src='#{Page::PRESS_IMAGE_PATH}']"
     assert_select "[aria-label='Share this page'][data-modal-id='share-page'][aria-haspopup='dialog']"
     assert_select "#share-page[role='dialog'], #share-page [role='dialog']"
+    refute_select "#share-page .fp-modal--split"
+    refute_select "#share-page .flat-pack-modal__aside"
     assert_select "input[name='share_url']", count: 0
     assert_select "p", text: payload.url, count: 0
     assert_select "button[aria-label='Copy link'][data-fp-style='primary'].fp-button.fp-copy-button"

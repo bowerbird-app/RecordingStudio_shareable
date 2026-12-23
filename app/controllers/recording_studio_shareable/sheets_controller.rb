@@ -21,9 +21,9 @@ module RecordingStudioShareable
     private
 
     def empty_screen
-      helpers.turbo_frame_tag(FlatPack::Modal::Component.screen_frame_id(ShareHelper::MODAL_ID)) do
-        helpers.content_tag(:p, "Choose something to share.", class: "text-sm")
-      end
+      modal = FlatPack::Modal::Component.new(id: ShareHelper::MODAL_ID, title: "Share", size: :md)
+      modal.body { helpers.content_tag(:p, "Choose something to share.", class: "text-sm") }
+      helpers.render(modal)
     end
 
     def rejected_session

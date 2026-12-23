@@ -2,7 +2,7 @@
 
 module RecordingStudioShareable
   module LazyShareModal
-    # One navigable FlatPack modal. Buttons load a sheet into it on open.
+    # Placeholder modal. The share button swaps in the rendered sheet.
     class Component < ViewComponent::Base
       def initialize(modal_id:)
         super()
@@ -10,7 +10,7 @@ module RecordingStudioShareable
       end
 
       def call
-        content_tag(:div, data: { controller: "recording-studio-shareable--share" }) do
+        content_tag(:div, data: { controller: "recording-studio-shareable--share", shareable_loader: true }) do
           render modal
         end
       end
@@ -21,10 +21,10 @@ module RecordingStudioShareable
         FlatPack::Modal::Component.new(
           id: @modal_id,
           title: "Share",
-          size: :lg,
-          navigable: true,
-          src: helpers.recording_studio_shareable.sheet_path
-        )
+          size: :md
+        ).tap do |sheet|
+          sheet.body { content_tag(:p, "Preparing share…", class: "text-sm") }
+        end
       end
     end
   end

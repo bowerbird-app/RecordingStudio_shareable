@@ -6,11 +6,26 @@ module RecordingStudioShareable
     module Preview
       private
 
+      def preview_aside
+        content_tag(:div, class: "flex h-full min-h-64 flex-col items-center justify-center gap-3") do
+          safe_join([preview, dimensions])
+        end
+      end
+
       def preview
         format = @session.format
-        content_tag(:div, class: "overflow-hidden rounded-lg", **preview_data) do
+        content_tag(:div, class: "flex w-full items-center justify-center", **preview_data) do
           safe_join([preview_status, preview_image(format), preview_retry])
         end
+      end
+
+      def dimensions
+        format = @session.format
+        content_tag(
+          :p,
+          "#{format.width} × #{format.height}",
+          class: "text-sm tabular-nums text-[var(--surface-muted-content-color)]"
+        )
       end
 
       def preview_data
@@ -39,7 +54,7 @@ module RecordingStudioShareable
         {
           src: helpers.shareable_image_path(@session),
           alt: "#{@session.share_label} #{format.label} image",
-          class: "mx-auto h-auto max-h-96 w-auto max-w-full",
+          class: "mx-auto h-auto max-h-[70vh] w-auto max-w-full object-contain",
           width: format.width,
           height: format.height,
           data: preview_image_data

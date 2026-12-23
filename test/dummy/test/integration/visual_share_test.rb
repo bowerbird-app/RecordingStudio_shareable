@@ -30,7 +30,8 @@ class VisualShareTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "[data-shareable-sheet-url]"
     assert_select "#shareable-sheet[data-controller~='flat-pack--modal']"
-    assert_select "#shareable-sheet turbo-frame"
+    refute_select "#shareable-sheet turbo-frame"
+    refute_select "#shareable-sheet .fp-modal--split"
     assert_includes response.body, "@hotwired/turbo-rails"
     refute_select "#shareable-sheet img[alt*='Story']"
   end
@@ -57,9 +58,12 @@ class VisualShareTest < ActionDispatch::IntegrationTest
     assert_select "[aria-label='Download JPEG']"
     assert_select "[aria-label='Copy caption']"
     assert_select "[aria-label='Copy @bowerbirdstudio']"
-    assert_select "img[alt='Pinterest Story image']"
+    assert_select ".fp-modal--split[data-aside-position='left'][data-aside-width='half']"
+    assert_select ".flat-pack-modal__aside img[alt='Pinterest Story image']"
+    assert_select ".flat-pack-modal__aside", text: /1080 × 1920/
     assert_select "a.fp-button-current[aria-current='page'][aria-label='Pinterest']"
-    assert_select "a[data-fp-nav='replace']", minimum: 4
+    assert_select "a[data-shareable-sheet-url]", minimum: 4
+    refute_select "a[data-fp-nav='replace']"
     assert_select "a[aria-label='LinkedIn'] svg"
     assert_select "a[aria-label='Instagram'] svg"
     assert_select "a[aria-label='Pinterest'] svg"
@@ -81,6 +85,8 @@ class VisualShareTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "button[aria-label='Copy link']"
     assert_select "[aria-label='Share on LinkedIn'] svg"
+    refute_select ".fp-modal--split"
+    refute_select ".flat-pack-modal__aside"
     refute_select "[aria-label='Download JPEG']"
   end
 
