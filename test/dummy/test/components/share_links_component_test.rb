@@ -26,12 +26,14 @@ class ShareLinksComponentTest < ActiveSupport::TestCase
       assert button
       assert_equal "secondary", button["data-fp-style"]
       assert_equal "_blank", button["target"]
+      assert button.at_css("svg"), "#{service} should render a FlatPack icon"
     end
     email = fragment.at_css("[aria-label='Share by email']")
     assert email
     assert_equal "secondary", email["data-fp-style"]
     assert_nil email["target"]
     assert_match(/\Amailto:/, email["href"])
+    assert email.at_css("svg"), "Email should render the envelope icon"
     refute_includes html, "Copy link"
   end
 end

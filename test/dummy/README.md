@@ -32,6 +32,10 @@ Then open the app and sign in with:
 - `/` - dummy app home page and template guidance
 - `/recording_studio` - redirects to `/` while the mounted Recording Studio engine stays available under that prefix for non-root routes
 - `/users/sign_in` - Devise sign-in page
+- `/press` - published page with the simple link-share modal
+- `/pages` - page list with share buttons in disable mode
+- `/coverage` - visual share list; each row opens the same lazy modal
+- `/coverage/story` - visual share demo. The left aside holds Story and Square, the JPEG, and centered Download image and Copy image buttons. The right column shows named share buttons in an OverflowRow, an editable caption, and a right-justified action row under the textarea. X shows Copy link, Copy caption, and Post on X. Instagram has no public URL, so that sheet shows only Copy caption.
 - `/docs/install`, `/docs/config`, `/docs/recordable_types`, `/docs/recordings_tree`, `/docs/gem_views`, `/docs/methods` - dummy-only starter pages
 - `/up` - Rails health check
 

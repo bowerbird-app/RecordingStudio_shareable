@@ -28,6 +28,8 @@ class PressPageTest < ActionDispatch::IntegrationTest
     assert_select "img[src='#{Page::PRESS_IMAGE_PATH}']"
     assert_select "[aria-label='Share this page'][data-modal-id='share-page'][aria-haspopup='dialog']"
     assert_select "#share-page[role='dialog'], #share-page [role='dialog']"
+    refute_select "#share-page .fp-modal--split"
+    refute_select "#share-page .flat-pack-modal__aside"
     assert_select "input[name='share_url']", count: 0
     assert_select "p", text: payload.url, count: 0
     assert_select "button[aria-label='Copy link'][data-fp-style='primary'].fp-button.fp-copy-button"
@@ -43,7 +45,10 @@ class PressPageTest < ActionDispatch::IntegrationTest
     assert_select "[aria-label='Share on X'][href=?]", payload.destination_urls.fetch(:x), text: "X"
     assert_select "[aria-label='Share on Facebook'][href=?]", payload.destination_urls.fetch(:facebook), text: "Facebook"
     assert_select "[aria-label='Share by email'][href=?]", payload.destination_urls.fetch(:email), text: "Email"
-    assert_select "#share-page a svg", count: 0
+    assert_select "#share-page a[aria-label='Share on LinkedIn'] svg"
+    assert_select "#share-page a[aria-label='Share on X'] svg"
+    assert_select "#share-page a[aria-label='Share on Facebook'] svg"
+    assert_select "#share-page a[aria-label='Share by email'] svg"
     assert_select "[data-recording-studio-shareable--share-target='native'][hidden]"
     assert_select "[aria-label='Share']", text: "Share"
     assert_select "[aria-label='Share'] svg", count: 0

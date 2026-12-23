@@ -1,15 +1,239 @@
 import { Controller } from "@hotwired/stimulus"
 
-// Shows the device share action only when the browser offers navigator.share.
+// Device share, lazy-sheet loading, JPEG preview states, and focus restore.
 export default class extends Controller {
-  static targets = ["native"]
-  static values = { url: String, title: String, text: String }
+  static targets = ["native", "preview", "previewImage", "previewStatus", "previewRetry", "caption", "compose"]
+  static values = { url: String, title: String, text: String, imageUrl: String, filename: String }
 
   connect() {
+    this.sheetRequest = 0
+    this.opener = null
+    this.prepareSheet = this.prepareSheet.bind(this)
+    this.restoreFocus = this.restoreFocus.bind(this)
+    if (this.loader) {
+      document.addEventListener("click", this.prepareSheet, true)
+      this.bindModalClose()
+    }
+    this.revealNativeShare()
+    this.syncPreviewIfReady()
+    this.syncCompose()
+    this.revealCurrentShare()
+  }
+
+  disconnect() {
+    if (!this.loader) return
+
+    document.removeEventListener("click", this.prepareSheet, true)
+    this.unbindModalClose()
+  }
+
+  get loader() {
+    return this.element.dataset.shareableLoader === "true"
+  }
+
+  async prepareSheet(event) {
+    const trigger = event.target.closest("[data-shareable-sheet-url]")
+    if (!trigger) return
+
+    const url = trigger.getAttribute("data-shareable-sheet-url")
+    if (!url) return
+
+    event.preventDefault()
+    event.stopPropagation()
+    this.opener = trigger
+    const request = ++this.sheetRequest
+    const wasOpen = this.modalIsOpen()
+
+    try {
+      const response = await fetch(url, { headers: { Accept: "text/html" }, credentials: "same-origin" })
+      if (request !== this.sheetRequest) return
+
+      const html = await response.text()
+      const next = new DOMParser().parseFromString(html, "text/html").getElementById("shareable-sheet")
+      if (!next) return
+
+      this.installSheet(next, { open: !wasOpen })
+    } catch (_error) {
+      return
+    }
+  }
+
+  installSheet(next, { open }) {
+    const current = document.getElementById("shareable-sheet")
+    if (!current) return
+
+    if (this.modalIsOpen()) {
+      this.copyShareValues(current, next)
+      const nextDialog = next.querySelector("[role='dialog']")
+      const dialog = current.querySelector("[role='dialog']")
+      if (nextDialog && dialog) {
+        dialog.replaceWith(nextDialog)
+        this.keepDialogOpen(nextDialog)
+      }
+      this.refreshSheet(current)
+      return
+    }
+
+    const reopen = this.modalIsOpen() || open
+    current.replaceWith(next)
+    this.bindModalClose()
+    if (!reopen) return
+
+    this.afterConnect(() => this.openModal(document.getElementById("shareable-sheet")))
+  }
+
+  keepDialogOpen(dialog) {
+    dialog.classList.remove("opacity-0", "scale-95")
+    dialog.style.opacity = "1"
+    dialog.style.scale = "1"
+  }
+
+  afterConnect(callback) {
+    requestAnimationFrame(() => requestAnimationFrame(callback))
+  }
+
+  copyShareValues(current, next) {
+    const prefix = "data-recording-studio-shareable--share-"
+    Array.from(current.attributes).forEach((attribute) => {
+      if (attribute.name.startsWith(prefix)) current.removeAttribute(attribute.name)
+    })
+    Array.from(next.attributes).forEach((attribute) => {
+      if (attribute.name.startsWith(prefix)) current.setAttribute(attribute.name, attribute.value)
+    })
+  }
+
+  refreshSheet(modal) {
+    this.afterConnect(() => {
+      const share = this.application.getControllerForElementAndIdentifier(
+        modal,
+        "recording-studio-shareable--share"
+      )
+      share?.revealNativeShare()
+      share?.syncPreviewIfReady()
+      share?.syncCompose()
+      share?.revealCurrentShare()
+    })
+  }
+
+  modalIsOpen() {
+    const modal = document.getElementById("shareable-sheet")
+    return Boolean(modal && modal.classList.contains("flex") && modal.getAttribute("aria-hidden") === "false")
+  }
+
+  openModal(modal, attempt = 0) {
+    if (!modal) return
+
+    const controller = this.application.getControllerForElementAndIdentifier(modal, "flat-pack--modal")
+    if (controller) {
+      controller.open()
+      return
+    }
+    if (attempt >= 8) return
+
+    requestAnimationFrame(() => this.openModal(modal, attempt + 1))
+  }
+
+  bindModalClose() {
+    this.unbindModalClose()
+    this.modalElement = document.getElementById("shareable-sheet")
+    this.modalElement?.addEventListener("flat-pack:modal-closed", this.restoreFocus)
+  }
+
+  unbindModalClose() {
+    this.modalElement?.removeEventListener("flat-pack:modal-closed", this.restoreFocus)
+  }
+
+  restoreFocus() {
+    if (this.opener && typeof this.opener.focus === "function") this.opener.focus()
+  }
+
+  revealCurrentShare() {
+    const current = this.element.querySelector("[data-controller~='flat-pack--overflow-row'] [aria-current='page']")
+    current?.scrollIntoView({ inline: "nearest", block: "nearest" })
+  }
+
+  syncCompose() {
+    if (!this.hasComposeTarget) return
+
+    const caption = this.hasCaptionTarget ? this.captionTarget.value.trim() : this.textValue.trim()
+    const href = this.composeHref(this.composeTarget.dataset.composeNetwork, this.composeTarget.dataset.composeUrl, caption)
+    if (href) this.composeTarget.setAttribute("href", href)
+  }
+
+  composeHref(network, url, caption) {
+    if (network === "x") return this.xHref(url, caption)
+    if (network === "pinterest") return this.pinterestHref(url, caption)
+    if (network === "email") return this.emailHref(url, caption)
+    return null
+  }
+
+  xHref(url, caption) {
+    const params = new URLSearchParams()
+    if (caption) params.set("text", caption)
+    if (url) params.set("url", url)
+    const query = params.toString()
+    return query ? `https://x.com/intent/tweet?${query}` : null
+  }
+
+  pinterestHref(url, caption) {
+    if (!url) return null
+
+    const params = new URLSearchParams({ url })
+    if (caption) params.set("description", caption)
+    return `https://pinterest.com/pin/create/button/?${params}`
+  }
+
+  emailHref(url, caption) {
+    const subject = caption || url
+    if (!subject) return null
+
+    const body = [caption, url].filter(Boolean).filter((part, index, parts) => parts.indexOf(part) === index).join("\n")
+    const params = new URLSearchParams({ subject, body })
+    return `mailto:?${params}`
+  }
+
+  revealNativeShare() {
     if (typeof navigator.share !== "function" || !this.hasNativeTarget) return
 
     this.nativeTarget.hidden = false
     this.nativeTarget.classList.remove("hidden")
+  }
+
+  syncPreviewIfReady() {
+    if (!this.hasPreviewImageTarget) return
+    if (this.previewImageTarget.complete && this.previewImageTarget.naturalWidth > 0) {
+      this.previewLoaded()
+    }
+  }
+
+  previewLoaded() {
+    if (this.hasPreviewStatusTarget) this.previewStatusTarget.hidden = true
+    if (this.hasPreviewRetryTarget) this.previewRetryTarget.hidden = true
+    if (this.hasPreviewImageTarget) this.previewImageTarget.hidden = false
+  }
+
+  previewFailed() {
+    if (this.hasPreviewStatusTarget) {
+      this.previewStatusTarget.hidden = false
+      this.previewStatusTarget.textContent = "This image could not be loaded."
+    }
+    if (this.hasPreviewImageTarget) this.previewImageTarget.hidden = true
+    if (this.hasPreviewRetryTarget) this.previewRetryTarget.hidden = false
+  }
+
+  retryPreview() {
+    if (!this.hasPreviewImageTarget) return
+
+    const image = this.previewImageTarget
+    const source = image.getAttribute("src")
+    if (this.hasPreviewStatusTarget) {
+      this.previewStatusTarget.hidden = false
+      this.previewStatusTarget.textContent = "Preparing image…"
+    }
+    if (this.hasPreviewRetryTarget) this.previewRetryTarget.hidden = true
+    image.hidden = false
+    image.removeAttribute("src")
+    image.setAttribute("src", source)
   }
 
   async native(event) {
@@ -17,9 +241,78 @@ export default class extends Controller {
     if (typeof navigator.share !== "function") return
 
     try {
+      const file = await this.shareFile()
+      if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: this.titleValue, text: this.textValue })
+        return
+      }
+
       await navigator.share({ title: this.titleValue, text: this.textValue, url: this.urlValue })
     } catch (error) {
       if (error && error.name === "AbortError") return
+      this.fallbackDownload()
     }
+  }
+
+  async shareFile() {
+    if (!this.hasImageUrlValue || !this.imageUrlValue) return null
+
+    const response = await fetch(this.imageUrlValue)
+    if (!response.ok) return null
+
+    const blob = await response.blob()
+    return new File([blob], this.filenameValue || "share.jpg", { type: "image/jpeg" })
+  }
+
+  fallbackDownload() {
+    if (!this.hasImageUrlValue || !this.imageUrlValue) return
+
+    const link = document.createElement("a")
+    link.href = this.imageUrlValue
+    link.download = this.filenameValue || "share.jpg"
+    link.click()
+  }
+
+  async copyImage(event) {
+    event.preventDefault()
+    if (!this.hasImageUrlValue || !this.imageUrlValue) {
+      this.announceCopyImage("This image is not ready to copy.", "warning")
+      return
+    }
+
+    try {
+      if (!navigator.clipboard || typeof navigator.clipboard.write !== "function" || typeof ClipboardItem === "undefined") {
+        this.announceCopyImage("This browser cannot copy the image. Download it instead.", "warning")
+        return
+      }
+
+      const png = await this.pngBlob()
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": png })])
+      this.announceCopyImage("Image copied.", "success")
+    } catch (_error) {
+      this.announceCopyImage("This browser cannot copy the image. Download it instead.", "warning")
+    }
+  }
+
+  async pngBlob() {
+    const response = await fetch(this.imageUrlValue, { credentials: "same-origin" })
+    if (!response.ok) throw new Error("image")
+
+    const blob = await response.blob()
+    const bitmap = await createImageBitmap(blob)
+    const canvas = document.createElement("canvas")
+    canvas.width = bitmap.width
+    canvas.height = bitmap.height
+    canvas.getContext("2d").drawImage(bitmap, 0, 0)
+    bitmap.close()
+
+    const png = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"))
+    if (!png) throw new Error("png")
+
+    return png
+  }
+
+  announceCopyImage(text, style) {
+    document.dispatchEvent(new CustomEvent("toast:add", { detail: { text: text, style: style } }))
   }
 }

@@ -104,11 +104,89 @@ The gem renders the sheet with FlatPack primitives so it can move to FlatPack's 
 
 - `RecordingStudioShareable::ShareButton::Component` opens the modal. `when_unavailable:` defaults to `:hide`, which renders nothing. `:disable` renders a disabled FlatPack button and a FlatPack tooltip with `unavailable_reason`. The disabled control has `aria-disabled`, stays reachable from the keyboard, points at the tooltip with `aria-describedby`, and contains no URL.
 - `RecordingStudioShareable::ShareModal::Component` shows the preview, the copy button, device share, and service buttons.
+- `share_button(record)` opens one lazy FlatPack modal for the page. Use it when a list has many share buttons.
 - `RecordingStudioShareable::CopyLink::Component` is a full-width primary `FlatPack::CopyButton` labelled "Copy link". `text:` is the URL it copies. The button shows "Copied" for a short time.
-- `RecordingStudioShareable::ShareLinks::Component` builds LinkedIn, X, Facebook, and email buttons. Those stay secondary and full width.
+- `RecordingStudioShareable::ShareLinks::Component` builds LinkedIn, X, Facebook, and email buttons with FlatPack icons. Those stay secondary and full width.
 - `recording-studio-shareable--share` reveals the device share button only when `navigator.share` exists.
 
-The dummy app opts `Page` into Shareable and Publishable. Sign in and open `/press` for the public page. `shareable_head_tags` defer to Publishable there. `/pages` is an admin list of a published page, a draft, and a scheduled page, each with the share button in `:disable` mode. `Folder` stays unshared.
+A share with no artwork component keeps this simple sheet: preview, Copy link, LinkedIn, X, Facebook, and Email.
+
+The dummy app opts `Page` into Shareable and Publishable. Sign in and open `/press` for the public page. `shareable_head_tags` defer to Publishable there. `/pages` is an admin list of a published page, a draft, and a scheduled page, each with the share button in `:disable` mode. `/coverage` is the visual share demo. Its named shares use the FlatPack `linkedin`, `instagram`, `x`, `facebook`, and `pinterest` marks. `Folder` stays unshared.
+
+## Named shares and JPEG export
+
+A recordable can declare more than one named share. Each share has a label, optional FlatPack icon name, optional URL, optional artwork ViewComponent, format list, caption, and handles. `icon:` accepts any FlatPack icon, including brand marks such as `linkedin`, `instagram`, `pinterest`, and `x`. The visual sheet shows named shares as FlatPack buttons with the share icon and label in a FlatPack OverflowRow. Formats use FlatPack SegmentedButtons at the top of the left aside. A share with no `icon:` uses `share`.
+
+```ruby
+include RecordingStudio::Capabilities::Shareable.to(
+  default_share: :announcement,
+  shares: {
+    article: { label: "Article", url: ->(coverage) { coverage.public_path } },
+    announcement: {
+      label: "Announcement",
+      icon: "megaphone",
+      url: nil,
+      component: CoverageArtwork::Component,
+      formats: %i[story square],
+      caption: ->(coverage, context) { coverage.title },
+      handles: ["@studio"]
+    }
+  }
+)
+```
+
+Artwork components receive `recordable:`, `format:`, and `context:`. Formats are fixed presets owned by Shareable:
+
+- `:story` is 1080 × 1920
+- `:portrait` is 1080 × 1350
+- `:square` is 1080 × 1080
+- `:landscape` is 1200 × 630
+
+A share with artwork and no URL is valid. URL shares still follow the Publishable-first rule.
+
+```erb
+<%= share_button(@coverage, share: :announcement, format: :story, context: { press_kit: @press_kit }) %>
+<%= share_button(@coverage, shares: [:article, :coverage, :announcement], when_unavailable: :disable) %>
+```
+
+`context:` is signed on the server. Later requests restore those records by type and id. Shareable does not call Accessible. The host decides what HTML, URLs, captions, and handles to pass in.
+
+Mount the engine so the lazy sheet and JPEG endpoints can answer:
+
+```ruby
+mount RecordingStudioShareable::Engine, at: "/recording_studio_shareable"
+```
+
+`share_button` opens one FlatPack modal. The sheet loads when Share is clicked. A visual share puts the format switcher, JPEG preview, Download image, and Copy image in the left modal aside. Download image and Copy image sit centered under the preview at their natural width. The right column shows an editable caption. Copy link, Copy caption, and one compose button sit in a right-justified row under the textarea. Copy link appears only when a public URL exists. Copy caption appears only when a caption exists. The compose button appears when the selected share maps to X, LinkedIn, Facebook, Pinterest, or email. LinkedIn, Facebook, and Pinterest need a public URL that already passed Shareable URL safety. X and email can use the caption, the public URL, or both. Instagram has no compose button. Editing the caption updates the X, Pinterest, and email compose links. The visual sheet does not print the URL or handle copy buttons. A link-only share stays a single column.
+
+## Host enrichment
+
+```ruby
+RecordingStudioShareable.configure do |config|
+  config.context_resolver = ->(recordable, context) {
+    context[:press_kit] ||= PressKit.find_by(coverage: recordable)
+    context
+  }
+end
+```
+
+## Optional Ferrum setup
+
+Link-only hosts do not need Ferrum or Chromium. Visual shares do.
+
+```ruby
+gem "ferrum"
+```
+
+```ruby
+RecordingStudioShareable.configure do |config|
+  config.image_renderer = :ferrum
+  config.jpeg_quality = 85
+  config.browser_path = ENV["CHROME_PATH"]
+end
+```
+
+Shareable renders the artwork HTML at the preset viewport, waits for fonts and images, writes a JPEG, and caches it in `Rails.cache`. Chromium has up to 30 seconds to start. There are no Shareable tables and no background jobs.
 
 ## Not built yet
 
@@ -125,7 +203,7 @@ The dummy app pins these GitHub tags:
 | API | dummy GitHub tag `v1.15.0` |
 | Attachable | dummy GitHub tag `v0.32.1` |
 | Cache | dummy GitHub tag `v0.7.0` |
-| FlatPack | dummy GitHub tag `v0.1.378` |
+| FlatPack | dummy GitHub tag `v0.5.34` |
 | Icons | dummy GitHub tag `v0.4.1` |
 | Logs | dummy GitHub tag `v0.8.1` |
 | Metrics | dummy GitHub tag `v0.9.1` |
@@ -134,6 +212,6 @@ The dummy app pins these GitHub tags:
 | Root Switchable | dummy GitHub tag `v0.16.0` |
 | Trashable | dummy GitHub tag `v1.2.0` |
 
-Publishable is not a dependency of this gem. The dummy app bundles it, with Attachable, so the page list can show real publish states. Publishable 1.2 and Attachable 0.32 depend on the API engine, which pulls Logs, Moveable, and Trashable. Root Switchable stays on dummy GitHub tag `v0.16.0`. FlatPack is pinned to `v0.1.378`. Accessible is on dummy GitHub tag `v0.54.0`. Create roots with `RecordingStudio.create_root_recording!(recordable, actor:)`. `root_recording_for` only finds an existing root. The dummy root switcher lists roots the signed-in actor can view, and the seed grants the demo admin owner access on each workspace.
+Publishable is not a dependency of this gem. The dummy app bundles it, with Attachable, so the page list can show real publish states. Publishable 1.2 and Attachable 0.32 depend on the API engine, which pulls Logs, Moveable, and Trashable. Root Switchable stays on dummy GitHub tag `v0.16.0`. FlatPack is pinned to `v0.5.34`. Accessible is on dummy GitHub tag `v0.54.0`. Create roots with `RecordingStudio.create_root_recording!(recordable, actor:)`. `root_recording_for` only finds an existing root. The dummy root switcher lists roots the signed-in actor can view, and the seed grants the demo admin owner access on each workspace.
 
 Sign in to the dummy app with `admin@admin.com` / `Password`.

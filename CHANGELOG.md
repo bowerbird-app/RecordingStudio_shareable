@@ -7,6 +7,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+This branch ships as `0.7.2`.
+
+### Added
+- Named shares, optional artwork ViewComponents, and JPEG export at the story, portrait, square, and landscape presets.
+- `share_button` helper with one lazy FlatPack modal. Link-only shares keep the original sheet. Visual shares put the JPEG preview in the left modal aside.
+- Optional Ferrum renderer and `Rails.cache` for on-demand JPEGs. No migrations.
+- Named shares accept an optional `icon:` FlatPack icon name, including brand marks. Visual share and format switchers are FlatPack icon buttons.
+- The visual share switcher is a FlatPack button row with each named share's icon and label. Format buttons keep the icon and label.
+- Simple share destinations show FlatPack brand icons for LinkedIn, X, and Facebook, and the `envelope` icon for Email.
+- The visual share switcher uses FlatPack OverflowRow. The selected share can show one compose button for X, LinkedIn, Facebook, Pinterest, or email.
+
+### Changed
+- Dummy lockfile pins Brakeman `8.1.1`, Puma `8.2.0`, Rack `3.2.9`, and the related Kamal/net-ssh updates. Dummy Puma is `>= 8.1.2`. Development Ruby is `3.3.14`.
+- Dummy and development lockfiles pin FlatPack `v0.5.34`. Dummy importmap pins FlatPack `focus_trap`, `click_outside`, `positioning`, `remote_query`, and `reorder_items`, and drops the removed `flat_pack/heroicons` pin.
+- Visual share sheets use the FlatPack modal aside. Link-only sheets stay single-column.
+- The visual aside holds the format switcher, JPEG preview, Download image, and Copy image. Download image and Copy image sit centered under the preview at their natural width. The right column shows an editable caption. Copy link, Copy caption, and one compose button sit in a right-justified row under the textarea. Copy caption copies the current textarea value. The visual sheet does not print the URL or handle copy buttons.
+- Visual share modal buttons use FlatPack `size: :md`, including the named-share switcher, format switcher, and copy buttons.
+- Dummy announcement coverage has a public URL so the visual sheet can show Copy link. Instagram coverage still has no URL.
+- Dummy coverage shares use the `linkedin`, `instagram`, `x`, `facebook`, and `pinterest` marks so the visual sheet can show FlatPack brand icons and compose buttons.
+- Ferrum waits up to 30 seconds for Chromium to start, instead of Ferrum's 10 second default.
+
+### Upgrade notes
+- Existing `Shareable.to(public_url:)`, `SharePayload`, `shareable_head_tags`, and `ShareButton::Component` stay compatible.
+- Hosts that want JPEG export add `gem "ferrum"` and install Chromium. Link-only hosts do not.
+- Mount the engine if you use `share_button`, because the lazy sheet and JPEG endpoints live on engine routes.
+- Hosts on FlatPack `v0.5.34` need the current FlatPack importmap pins, including `flat_pack/focus_trap` and `flat_pack/click_outside` for the share modal. Rebuild the host stylesheet so the modal aside tokens apply.
+- `share_button` no longer uses a navigable modal frame. The sheet response is a full modal.
+- Named share `icon:` values can be Heroicons or FlatPack brand marks. No migration.
+
 ## [0.7.1] - 2026-11-18
 
 ### Changed

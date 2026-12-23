@@ -1,0 +1,233 @@
+# frozen_string_literal: true
+
+require "test_helper"
+require "devise/test/integration_helpers"
+
+class VisualShareTest < ActionDispatch::IntegrationTest
+  include Devise::Test::IntegrationHelpers
+
+  setup do
+    @user = User.find_or_create_by!(email: "visual-share@example.com") do |user|
+      user.password = "Password123!"
+      user.password_confirmation = "Password123!"
+    end
+    sign_in @user
+    CoverageShareDemo.ensure!
+    @coverage = CoverageShareDemo.featured
+    @press_kit = CoverageShareDemo.press_kit
+    @original_cache = Rails.cache
+    Rails.cache = ActiveSupport::Cache::MemoryStore.new
+    RecordingStudioShareable.configuration.image_renderer = :fake
+  end
+
+  teardown do
+    Rails.cache = @original_cache
+  end
+
+  test "coverage page keeps a lazy shared modal and visual share controls" do
+    get coverage_path
+
+    assert_response :success
+    assert_select "[data-shareable-sheet-url]"
+    assert_select "#shareable-sheet[data-controller~='flat-pack--modal']"
+    refute_select "#shareable-sheet turbo-frame"
+    refute_select "#shareable-sheet .fp-modal--split"
+    assert_includes response.body, "@hotwired/turbo-rails"
+    refute_select "#shareable-sheet img[alt*='Story']"
+  end
+
+  test "coverage list shares one lazy modal across rows" do
+    get coverage_index_path
+
+    assert_response :success
+    assert_select "[data-shareable-sheet-url]", count: 2
+    assert_select "#shareable-sheet", count: 1
+  end
+
+  test "sheet for an artwork share renders download caption and copy actions" do
+    session = RecordingStudioShareable::ShareSession.for(
+      @coverage,
+      share: :announcement,
+      format: :story,
+      context: { press_kit: @press_kit }
+    )
+
+    get recording_studio_shareable.sheet_path(token: session.token)
+
+    assert_response :success
+    assert_select "[aria-label='Download image']"
+    assert_select "[aria-label='Copy image']"
+    assert_select "[aria-label='Copy caption']"
+    assert_select "[aria-label='Copy link']"
+    refute_select "[aria-label='Copy @bowerbirdstudio']"
+    refute_select ".flat-pack-modal__body p", text: /press\.example/
+    assert_select ".fp-modal--split[data-aside-position='left'][data-aside-width='half']"
+    assert_select ".flat-pack-modal__aside img[alt='Pinterest Story image']"
+    assert_select ".flat-pack-modal__aside img.rounded-xl.shadow-md"
+    refute_select ".flat-pack-modal__aside", text: /1080 × 1920/
+    assert_select ".flat-pack-modal__aside [aria-label='Download image']"
+    assert_select ".flat-pack-modal__aside [aria-label='Copy image']"
+    refute_select ".flat-pack-modal__aside [aria-label='Download image'].w-full"
+    refute_select ".flat-pack-modal__aside [aria-label='Copy image'].w-full"
+    assert_select ".flat-pack-modal__aside .justify-center [aria-label='Download image']"
+    assert_select ".flat-pack-modal__aside .justify-center [aria-label='Copy image']"
+    assert_select ".flat-pack-modal__aside [aria-pressed='true']", text: /Story/
+    assert_select ".flat-pack-modal__body [aria-label='Download image']", count: 0
+    assert_select "a.fp-button-current[aria-current='page'][aria-label='Pinterest']"
+    assert_select "[data-controller='flat-pack--overflow-row']"
+    assert_select "a[data-shareable-sheet-url]", minimum: 6
+    refute_select "a[data-fp-nav='replace']"
+    assert_select "a[aria-label='LinkedIn']", text: /LinkedIn/
+    assert_select "a[aria-label='Instagram']", text: /Instagram/
+    assert_select "a[aria-label='X']", text: /X/
+    assert_select "a[aria-label='Facebook']", text: /Facebook/
+    assert_select "a[aria-label='Pinterest']", text: /Pinterest/
+    assert_select "a[aria-label='LinkedIn'].fp-control-size-md.shrink-0"
+    assert_select "a[aria-label='Instagram'].fp-control-size-md.shrink-0"
+    assert_select "a[aria-label='X'].fp-control-size-md.shrink-0"
+    assert_select "a[aria-label='Facebook'].fp-control-size-md.shrink-0"
+    assert_select "a[aria-label='Pinterest'].fp-control-size-md.shrink-0"
+    assert_select "a[aria-label='LinkedIn'] svg"
+    assert_select "a[aria-label='Instagram'] svg"
+    assert_select "a[aria-label='X'] svg"
+    assert_select "a[aria-label='Facebook'] svg"
+    assert_select "a[aria-label='Pinterest'] svg"
+    assert_select "[aria-label='Pin on Pinterest'][target='_blank'][rel='noopener noreferrer']"
+    assert_select "[aria-label='Pin on Pinterest'].fp-control-size-md"
+    assert_select "[aria-label='Copy caption'].fp-control-size-md"
+    assert_select "[aria-label='Copy link'].fp-control-size-md"
+    refute_select ".fp-control-size-sm"
+    refute_select "[role='tooltip']"
+    refute_select "[data-flat-pack--tooltip-placement-value]"
+    assert_select "a, button", text: /Story/
+    assert_select "a, button", text: /Square/
+    assert_select "p", text: "Caption"
+    assert_select "textarea#shareable-caption[name='caption']", text: session.caption
+    refute_select "textarea#shareable-caption[readonly]"
+    assert_select "[data-flat-pack--clipboard-target-value='shareable-caption'] [aria-label='Copy caption']"
+    assert_select "[aria-label='Copy link']"
+    assert_operator response.body.index('aria-label="Copy link"'), :<, response.body.rindex('aria-label="Copy caption"')
+    assert_operator response.body.index('aria-label="Copy caption"'), :<, response.body.index('aria-label="Pin on Pinterest"')
+    assert_operator response.body.index('id="shareable-caption"'), :<, response.body.index('aria-label="Copy link"')
+    refute_select "p", text: "Share directly"
+    refute_select "[aria-label='Share on LinkedIn']"
+    refute_select "[aria-label='Share on X']"
+    refute_select "[aria-label='Post on X']"
+    refute_select "[aria-label='Download JPEG']"
+  end
+
+  test "instagram artwork sheet omits link destinations when no public url exists" do
+    session = RecordingStudioShareable::ShareSession.for(
+      @coverage,
+      share: :coverage,
+      format: :story,
+      context: { press_kit: @press_kit }
+    )
+
+    get recording_studio_shareable.sheet_path(token: session.token)
+
+    assert_response :success
+    assert_nil session.url
+    assert_select "p", text: "Caption"
+    assert_select "textarea#shareable-caption[name='caption']", text: session.caption
+    assert_select "[aria-label='Copy caption'].fp-control-size-md"
+    assert_operator response.body.index('id="shareable-caption"'), :<, response.body.index('aria-label="Copy caption"')
+    refute_select "p", text: "Share directly"
+    refute_select "[aria-label='Share on LinkedIn']"
+    refute_select "[aria-label='Copy link']"
+    refute_select "[aria-label='Copy @bowerbirdstudio']"
+    refute_select "[aria-label='Copy @nightowlpress']"
+    refute_select "[aria-label='Post on X']"
+    refute_select "[aria-label='Pin on Pinterest']"
+    refute_select "[aria-label='Share on LinkedIn']"
+    refute_select "[aria-label='Share on Facebook']"
+    refute_select "[aria-label='Share by email']"
+  end
+
+  test "x artwork sheet shows Post on X with the current caption and public url" do
+    session = RecordingStudioShareable::ShareSession.for(
+      @coverage,
+      share: :x,
+      format: :story,
+      context: { press_kit: @press_kit }
+    )
+
+    get recording_studio_shareable.sheet_path(token: session.token)
+
+    assert_response :success
+    assert_select "a.fp-button-current[aria-current='page'][aria-label='X']"
+    assert_select "[aria-label='Copy link']"
+    assert_select "[aria-label='Copy caption']"
+    assert_select "[aria-label='Post on X'][target='_blank'][rel='noopener noreferrer']" do |buttons|
+      href = buttons.first["href"]
+      assert_includes href, "https://x.com/intent/tweet?"
+      assert_includes href, "text=#{URI.encode_www_form_component(session.caption)}"
+      assert_includes href, "url=#{URI.encode_www_form_component(session.url)}"
+    end
+    assert_select "textarea#shareable-caption[data-action*='syncCompose']"
+    assert_operator response.body.index('aria-label="Copy caption"'), :<, response.body.index('aria-label="Post on X"')
+  end
+
+  test "article sheet keeps the simple link share ui" do
+    session = RecordingStudioShareable::ShareSession.for(@coverage, share: :article)
+
+    get recording_studio_shareable.sheet_path(token: session.token)
+
+    assert_response :success
+    assert_select "button[aria-label='Copy link']"
+    assert_select "[aria-label='Share on LinkedIn'] svg"
+    refute_select ".fp-modal--split"
+    refute_select ".flat-pack-modal__aside"
+    refute_select "[aria-label='Download image']"
+    refute_select "[aria-label='Download JPEG']"
+  end
+
+  test "jpeg endpoint returns a cached image and rejects a tampered token" do
+    session = RecordingStudioShareable::ShareSession.for(
+      @coverage,
+      share: :announcement,
+      format: :square,
+      context: { press_kit: @press_kit }
+    )
+
+    get recording_studio_shareable.image_path(token: session.token)
+
+    assert_response :success
+    assert_equal "image/jpeg", response.media_type
+    size = RecordingStudioShareable::JpegInfo.dimensions(response.body)
+    assert_equal({ width: 1080, height: 1080 }, size)
+
+    get recording_studio_shareable.image_path(token: session.token)
+    assert_response :success
+
+    get recording_studio_shareable.image_path(token: "not-a-token")
+    assert_response :forbidden
+  end
+
+  test "revoked context is rejected" do
+    session = RecordingStudioShareable::ShareSession.for(
+      @coverage,
+      share: :announcement,
+      format: :story,
+      context: { press_kit: @press_kit }
+    )
+    payload = session.token_payload
+    payload["context"]["press_kit"]["version"] = "stale"
+    token = RecordingStudioShareable::ShareToken.generate(payload)
+
+    get recording_studio_shareable.image_path(token: token)
+
+    assert_response :forbidden
+  end
+
+  test "legacy press page still renders the simple share modal" do
+    PageShareDemo.ensure!
+    get press_path
+
+    assert_response :success
+    assert_select "#share-page[role='dialog'], #share-page [role='dialog']"
+    assert_select "button[aria-label='Copy link']"
+    refute_select "[aria-label='Download image']"
+    refute_select "[aria-label='Download JPEG']"
+  end
+end
