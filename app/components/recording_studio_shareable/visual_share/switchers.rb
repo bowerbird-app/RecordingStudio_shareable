@@ -30,7 +30,7 @@ module RecordingStudioShareable
 
       def share_switcher_control(share)
         selected = share.key == @session.share_key
-        render FlatPack::Tooltip::Component.new(text: share.label, placement: :right) do
+        render FlatPack::Tooltip::Component.new(text: share.label, placement: :bottom) do
           render FlatPack::Button::Component.new(**share_switcher_button(share, selected))
         end
       end
