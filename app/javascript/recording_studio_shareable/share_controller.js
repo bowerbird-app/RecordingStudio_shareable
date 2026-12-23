@@ -7,6 +7,9 @@ export default class extends Controller {
 
   connect() {
     this.sheetRequest = 0
+    this.sheetAbort = null
+    this.pendingSheetUrl = null
+    this.sheetFailed = false
     this.opener = null
     this.prepareSheet = this.prepareSheet.bind(this)
     this.restoreFocus = this.restoreFocus.bind(this)
@@ -21,6 +24,7 @@ export default class extends Controller {
   }
 
   disconnect() {
+    this.abortSheetRequest()
     if (!this.loader) return
 
     document.removeEventListener("click", this.prepareSheet, true)
@@ -39,23 +43,128 @@ export default class extends Controller {
     if (!url) return
 
     event.preventDefault()
-    event.stopPropagation()
     this.opener = trigger
-    const request = ++this.sheetRequest
     const wasOpen = this.modalIsOpen()
+    if (wasOpen) this.showPendingPreview(trigger)
+
+    await this.loadSheet(url, { open: !wasOpen })
+  }
+
+  async loadSheet(url, { open }) {
+    this.abortSheetRequest()
+    this.sheetAbort = new AbortController()
+    const request = ++this.sheetRequest
+    this.pendingSheetUrl = url
+    this.sheetFailed = false
 
     try {
-      const response = await fetch(url, { headers: { Accept: "text/html" }, credentials: "same-origin" })
+      const response = await fetch(url, {
+        headers: { Accept: "text/html" },
+        credentials: "same-origin",
+        signal: this.sheetAbort.signal
+      })
       if (request !== this.sheetRequest) return
+      if (!response.ok) {
+        this.recoverSheetFailure(open)
+        return
+      }
 
       const html = await response.text()
-      const next = new DOMParser().parseFromString(html, "text/html").getElementById("shareable-sheet")
-      if (!next) return
+      if (request !== this.sheetRequest) return
 
-      this.installSheet(next, { open: !wasOpen })
-    } catch (_error) {
-      return
+      const next = new DOMParser().parseFromString(html, "text/html").getElementById("shareable-sheet")
+      if (!next) {
+        this.recoverSheetFailure(open)
+        return
+      }
+
+      this.installSheet(next, { open })
+    } catch (error) {
+      if (error && error.name === "AbortError") return
+      if (request !== this.sheetRequest) return
+      this.recoverSheetFailure(open)
     }
+  }
+
+  abortSheetRequest() {
+    if (!this.sheetAbort) return
+
+    this.sheetAbort.abort()
+    this.sheetAbort = null
+  }
+
+  showPendingPreview(trigger) {
+    const preview = this.previewNode("preview")
+    const image = this.previewNode("previewImage")
+    const skeleton = this.previewNode("previewSkeleton")
+    const status = this.previewNode("previewStatus")
+    const retry = this.previewNode("previewRetry")
+    if (!preview && !image && !skeleton) return
+
+    this.abortPreviewLoad(image)
+    this.clearSheetRetry()
+    if (preview) preview.setAttribute("aria-busy", "true")
+    if (image) image.hidden = true
+    if (status) status.hidden = true
+    if (retry) retry.hidden = true
+    if (skeleton) {
+      skeleton.hidden = false
+      this.sizeSkeleton(skeleton, trigger)
+    }
+  }
+
+  abortPreviewLoad(image = this.previewNode("previewImage")) {
+    if (!image) return
+
+    image.hidden = true
+    image.removeAttribute("src")
+  }
+
+  sizeSkeleton(skeleton, trigger) {
+    const width = trigger.getAttribute("data-shareable-preview-width")
+    const height = trigger.getAttribute("data-shareable-preview-height")
+    if (!width || !height) return
+
+    const aspect = trigger.getAttribute("data-shareable-aspect-ratio") || `${width} / ${height}`
+    const maxHeight = "var(--shareable-preview-max-height)"
+    skeleton.style.aspectRatio = aspect
+    skeleton.style.width = `min(100%, calc(${maxHeight} * ${width} / ${height}))`
+    skeleton.style.height = "auto"
+    skeleton.style.maxWidth = "100%"
+    skeleton.style.maxHeight = maxHeight
+  }
+
+  recoverSheetFailure(wasOpening) {
+    if (wasOpening && !this.modalIsOpen()) return
+
+    this.sheetFailed = true
+    const modal = document.getElementById("shareable-sheet")
+    if (modal && this.pendingSheetUrl) modal.dataset.shareableSheetRetry = this.pendingSheetUrl
+    this.previewFailed({ force: true })
+  }
+
+  clearSheetRetry() {
+    const modal = document.getElementById("shareable-sheet")
+    if (modal) delete modal.dataset.shareableSheetRetry
+  }
+
+  sheetRetryUrl() {
+    return document.getElementById("shareable-sheet")?.dataset.shareableSheetRetry
+  }
+
+  loaderController() {
+    const loader = document.querySelector("[data-shareable-loader='true']")
+    if (!loader) return this.loader ? this : null
+
+    return this.application.getControllerForElementAndIdentifier(
+      loader,
+      "recording-studio-shareable--share"
+    )
+  }
+
+  previewNode(name) {
+    const modal = document.getElementById("shareable-sheet")
+    return modal?.querySelector(`[data-recording-studio-shareable--share-target='${name}']`) || null
   }
 
   installSheet(next, { open }) {
@@ -144,6 +253,8 @@ export default class extends Controller {
   }
 
   restoreFocus() {
+    this.abortSheetRequest()
+    this.abortPreviewLoad()
     if (this.opener && typeof this.opener.focus === "function") this.opener.focus()
   }
 
@@ -200,37 +311,66 @@ export default class extends Controller {
   }
 
   syncPreviewIfReady() {
-    if (!this.hasPreviewImageTarget) return
-    if (this.previewImageTarget.complete && this.previewImageTarget.naturalWidth > 0) {
+    const image = this.hasPreviewImageTarget ? this.previewImageTarget : this.previewNode("previewImage")
+    if (!image) return
+    if (image.complete && image.naturalWidth > 0) {
       this.previewLoaded()
     }
   }
 
   previewLoaded() {
-    if (this.hasPreviewSkeletonTarget) this.previewSkeletonTarget.hidden = true
-    if (this.hasPreviewStatusTarget) this.previewStatusTarget.hidden = true
-    if (this.hasPreviewRetryTarget) this.previewRetryTarget.hidden = true
-    if (this.hasPreviewImageTarget) this.previewImageTarget.hidden = false
+    const preview = this.hasPreviewTarget ? this.previewTarget : this.previewNode("preview")
+    const skeleton = this.hasPreviewSkeletonTarget ? this.previewSkeletonTarget : this.previewNode("previewSkeleton")
+    const status = this.hasPreviewStatusTarget ? this.previewStatusTarget : this.previewNode("previewStatus")
+    const retry = this.hasPreviewRetryTarget ? this.previewRetryTarget : this.previewNode("previewRetry")
+    const image = this.hasPreviewImageTarget ? this.previewImageTarget : this.previewNode("previewImage")
+    if (preview) preview.setAttribute("aria-busy", "false")
+    if (skeleton) skeleton.hidden = true
+    if (status) status.hidden = true
+    if (retry) retry.hidden = true
+    if (image) image.hidden = false
   }
 
-  previewFailed() {
-    if (this.hasPreviewSkeletonTarget) this.previewSkeletonTarget.hidden = true
-    if (this.hasPreviewStatusTarget) {
-      this.previewStatusTarget.hidden = false
-      this.previewStatusTarget.textContent = "This image could not be loaded."
+  previewFailed(options = {}) {
+    const image = this.hasPreviewImageTarget ? this.previewImageTarget : this.previewNode("previewImage")
+    if (!options.force && image && !image.getAttribute("src")) return
+
+    const preview = this.hasPreviewTarget ? this.previewTarget : this.previewNode("preview")
+    const skeleton = this.hasPreviewSkeletonTarget ? this.previewSkeletonTarget : this.previewNode("previewSkeleton")
+    const status = this.hasPreviewStatusTarget ? this.previewStatusTarget : this.previewNode("previewStatus")
+    const retry = this.hasPreviewRetryTarget ? this.previewRetryTarget : this.previewNode("previewRetry")
+    if (preview) preview.setAttribute("aria-busy", "false")
+    if (skeleton) skeleton.hidden = true
+    if (status) {
+      status.hidden = false
+      status.textContent = "This image could not be loaded."
     }
-    if (this.hasPreviewImageTarget) this.previewImageTarget.hidden = true
-    if (this.hasPreviewRetryTarget) this.previewRetryTarget.hidden = false
+    if (image) image.hidden = true
+    if (retry) retry.hidden = false
   }
 
   retryPreview() {
-    if (!this.hasPreviewImageTarget) return
+    const retryUrl = this.sheetRetryUrl()
+    if (retryUrl) {
+      this.clearSheetRetry()
+      this.showPendingPreview({ getAttribute: () => null })
+      const loader = this.loaderController()
+      loader?.loadSheet(retryUrl, { open: false })
+      return
+    }
 
-    const image = this.previewImageTarget
+    const image = this.hasPreviewImageTarget ? this.previewImageTarget : this.previewNode("previewImage")
+    if (!image) return
+
     const source = image.getAttribute("src")
-    if (this.hasPreviewStatusTarget) this.previewStatusTarget.hidden = true
-    if (this.hasPreviewRetryTarget) this.previewRetryTarget.hidden = true
-    if (this.hasPreviewSkeletonTarget) this.previewSkeletonTarget.hidden = false
+    const status = this.hasPreviewStatusTarget ? this.previewStatusTarget : this.previewNode("previewStatus")
+    const retry = this.hasPreviewRetryTarget ? this.previewRetryTarget : this.previewNode("previewRetry")
+    const skeleton = this.hasPreviewSkeletonTarget ? this.previewSkeletonTarget : this.previewNode("previewSkeleton")
+    const preview = this.hasPreviewTarget ? this.previewTarget : this.previewNode("preview")
+    if (preview) preview.setAttribute("aria-busy", "true")
+    if (status) status.hidden = true
+    if (retry) retry.hidden = true
+    if (skeleton) skeleton.hidden = false
     image.hidden = true
     image.removeAttribute("src")
     image.setAttribute("src", source)

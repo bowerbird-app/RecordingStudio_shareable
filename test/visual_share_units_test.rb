@@ -270,6 +270,8 @@ class VisualShareUnitsTest < Minitest::Test
 
     assert bytes.start_with?("\xFF\xD8".b)
     assert_equal({ width: 1200, height: 630 }, RecordingStudioShareable::JpegInfo.dimensions(bytes))
+  ensure
+    RecordingStudioShareable::FerrumRenderer.shutdown!
   end
 
   def test_image_renderer_uses_ferrum_when_configured
@@ -280,6 +282,8 @@ class VisualShareUnitsTest < Minitest::Test
     bytes = RecordingStudioShareable::ImageRenderer.render(html: "<p>card</p>", format: format)
 
     assert_equal({ width: 1080, height: 1080 }, RecordingStudioShareable::JpegInfo.dimensions(bytes))
+  ensure
+    RecordingStudioShareable::FerrumRenderer.shutdown!
   end
 
   def test_image_renderer_raises_when_busy

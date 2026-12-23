@@ -31,11 +31,22 @@ module RecordingStudioShareable
 
       def format_segment(format)
         path = helpers.shareable_sheet_path(@session, share: @session.share_key, format: format.key)
+        format_segment_options(format, path)
+      end
+
+      def format_segment_options(format, path)
         {
-          text: format.label,
-          selected: format.key == @session.format.key,
-          href: path,
-          data: { shareable_sheet_url: path }
+          text: format.label, selected: format.key == @session.format.key, href: path,
+          data: format_preview_data(format, path)
+        }
+      end
+
+      def format_preview_data(format, path)
+        {
+          shareable_sheet_url: path,
+          shareable_preview_width: format.width,
+          shareable_preview_height: format.height,
+          shareable_aspect_ratio: format.aspect_ratio
         }
       end
 

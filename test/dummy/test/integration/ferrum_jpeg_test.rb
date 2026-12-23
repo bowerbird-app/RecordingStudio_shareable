@@ -22,6 +22,9 @@ class FerrumJpegTest < ActionDispatch::IntegrationTest
   teardown do
     RecordingStudioShareable.configuration.image_renderer = @original_renderer
     Rails.cache = @original_cache
+    if defined?(RecordingStudioShareable::FerrumRenderer)
+      RecordingStudioShareable::FerrumRenderer.shutdown!
+    end
   end
 
   test "chromium renderer returns a jpeg at the story preset size" do

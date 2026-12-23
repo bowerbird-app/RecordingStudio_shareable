@@ -2,7 +2,6 @@
 
 module RecordingStudioShareable
   module VisualShare
-    # JPEG preview with loading, error, and retry states.
     module Preview
       private
 
@@ -28,12 +27,9 @@ module RecordingStudioShareable
       end
 
       def preview_data
-        {
-          data: {
-            recording_studio_shareable__share_target: "preview",
-            recording_studio_shareable__share_image_url_value: helpers.shareable_image_path(@session)
-          }
-        }
+        { aria: { busy: true },
+          data: { recording_studio_shareable__share_target: "preview",
+                  recording_studio_shareable__share_image_url_value: helpers.shareable_image_path(@session) } }
       end
 
       def preview_skeleton(format)
