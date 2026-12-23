@@ -62,12 +62,13 @@ class VisualShareTest < ActionDispatch::IntegrationTest
     refute_select "[aria-label='Copy @bowerbirdstudio']"
     refute_select ".flat-pack-modal__body p", text: /press\.example/
     assert_select ".fp-modal--split[data-aside-position='left'][data-aside-width='half']"
-    assert_select ".flat-pack-modal__aside img[alt='Pinterest Story image'][hidden]"
-    assert_select ".flat-pack-modal__aside img.rounded-xl.shadow-md"
+    refute_select ".flat-pack-modal__aside img"
     assert_visual_preview_loading_state(format: :story)
+    assert_select ".flat-pack-modal__aside button[aria-busy='true'][hidden]", minimum: 2
+    assert_select ".flat-pack-modal__aside .fp-spinner", minimum: 2
     refute_select ".flat-pack-modal__aside", text: /1080 × 1920/
     refute_select ".flat-pack-modal__aside", text: "Preparing image…"
-    assert_select ".flat-pack-modal__aside [aria-label='Download image']"
+    assert_select ".flat-pack-modal__aside [aria-label='Download image'][data-turbo='false']"
     assert_select ".flat-pack-modal__aside [aria-label='Copy image']"
     refute_select ".flat-pack-modal__aside [aria-label='Download image'].w-full"
     refute_select ".flat-pack-modal__aside [aria-label='Copy image'].w-full"
@@ -172,7 +173,7 @@ class VisualShareTest < ActionDispatch::IntegrationTest
     assert_operator response.body.index('aria-label="Copy caption"'), :<, response.body.index('aria-label="Post on X"')
   end
 
-  test "visual preview skeleton matches each format and keeps error retry separate" do
+  test "visual preview iframe matches each format and keeps error retry separate" do
     {
       story: "1080 / 1920",
       portrait: "1080 / 1350",
@@ -207,6 +208,73 @@ class VisualShareTest < ActionDispatch::IntegrationTest
     refute_select "[aria-label='Download JPEG']"
     refute_select "[data-recording-studio-shareable--share-target='previewSkeleton']"
     refute_select "[data-recording-studio-shareable--share-target='previewImage']"
+    refute_select "[data-recording-studio-shareable--share-target='previewFrame']"
+    refute_select "iframe"
+  end
+
+  test "preview endpoint returns private artwork html and skips jpeg rendering" do
+    session = RecordingStudioShareable::ShareSession.for(
+      @coverage,
+      share: :announcement,
+      format: :story,
+      context: { press_kit: @press_kit }
+    )
+    original_renderer = RecordingStudioShareable.configuration.image_renderer
+    RecordingStudioShareable.configuration.image_renderer = lambda do |**|
+      raise "JPEG renderer should not run for HTML preview"
+    end
+
+    get recording_studio_shareable.preview_path(token: session.token)
+
+    assert_response :success
+    assert_equal "text/html", response.media_type
+    assert_includes response.body, "<!DOCTYPE html>"
+    assert_includes response.body, @coverage.title
+    assert_includes response.body, "width: 1080px"
+    assert_includes response.body, "window.__shareableReady"
+    refute_equal "image/jpeg", response.media_type
+    cache_control = response.headers["Cache-Control"].to_s
+    assert_includes cache_control, "private"
+    assert_includes cache_control, "max-age=#{RecordingStudioShareable.configuration.image_cache_ttl.to_i}"
+    refute_includes cache_control, "public"
+    assert_equal "SAMEORIGIN", response.headers["X-Frame-Options"]
+  ensure
+    RecordingStudioShareable.configuration.image_renderer = original_renderer
+  end
+
+  test "preview endpoint redirects a signed-out visitor" do
+    session = RecordingStudioShareable::ShareSession.for(
+      @coverage,
+      share: :announcement,
+      format: :story,
+      context: { press_kit: @press_kit }
+    )
+    sign_out @user
+
+    get recording_studio_shareable.preview_path(token: session.token)
+
+    assert_redirected_to "/users/sign_in"
+  end
+
+  test "preview endpoint rejects a tampered token, a link share, and revoked context" do
+    visual = RecordingStudioShareable::ShareSession.for(
+      @coverage,
+      share: :announcement,
+      format: :story,
+      context: { press_kit: @press_kit }
+    )
+    article = RecordingStudioShareable::ShareSession.for(@coverage, share: :article)
+
+    get recording_studio_shareable.preview_path(token: "not-a-token")
+    assert_response :forbidden
+
+    get recording_studio_shareable.preview_path(token: article.token)
+    assert_response :forbidden
+
+    payload = visual.token_payload
+    payload["context"]["press_kit"]["version"] = "stale"
+    get recording_studio_shareable.preview_path(token: RecordingStudioShareable::ShareToken.generate(payload))
+    assert_response :forbidden
   end
 
   test "jpeg endpoint returns a cached image and rejects a tampered token" do
@@ -258,6 +326,7 @@ class VisualShareTest < ActionDispatch::IntegrationTest
     refute_select "[aria-label='Download image']"
     refute_select "[aria-label='Download JPEG']"
     refute_select "[data-recording-studio-shareable--share-target='previewSkeleton']"
+    refute_select "[data-recording-studio-shareable--share-target='previewFrame']"
   end
 
   private
@@ -266,29 +335,42 @@ class VisualShareTest < ActionDispatch::IntegrationTest
     preset = RecordingStudioShareable::Format.fetch(format)
     aspect_ratio ||= preset.aspect_ratio
     preview = ".flat-pack-modal__aside [data-recording-studio-shareable--share-target='preview']"
-    skeleton = ".flat-pack-modal__aside [data-recording-studio-shareable--share-target='previewSkeleton']"
-    image = ".flat-pack-modal__aside img[data-recording-studio-shareable--share-target='previewImage']"
+    stage = ".flat-pack-modal__aside [data-recording-studio-shareable--share-target='previewStage']"
+    frame = ".flat-pack-modal__aside iframe[data-recording-studio-shareable--share-target='previewFrame']"
     status = ".flat-pack-modal__aside [data-recording-studio-shareable--share-target='previewStatus']"
     retry_button = ".flat-pack-modal__aside [data-recording-studio-shareable--share-target='previewRetry']"
 
     assert_select "#{preview}[aria-busy='true']"
-    assert_select skeleton
-    assert_select "#{skeleton}[role='status'][aria-busy='true']"
-    refute_select "#{skeleton}[hidden]"
-    assert_select skeleton do |nodes|
+    refute_select "[data-recording-studio-shareable--share-target='previewSkeleton']"
+    refute_select "[data-recording-studio-shareable--share-target='previewImage']"
+    refute_select ".flat-pack-modal__aside img"
+    assert_select stage
+    assert_select stage do |nodes|
       class_list = nodes.first["class"].to_s.split
       style = nodes.first["style"].to_s
       assert_includes class_list, "max-h-[32vh]"
       assert_includes class_list, "md:max-h-[62vh]"
       assert_includes class_list, "max-w-full"
-      assert_includes class_list, "before:animate-[fp-skeleton-shimmer_var(--skeleton-shimmer-duration)_linear_infinite]"
+      assert_includes class_list, "overflow-hidden"
+      assert_includes class_list, "rounded-xl"
+      assert_includes class_list, "shadow-md"
       assert_includes style, "aspect-ratio: #{aspect_ratio}"
       assert_includes style, "height: auto"
       assert_includes style, "width: min(100%, calc(var(--shareable-preview-max-height) * #{preset.width} / #{preset.height}))"
       assert_includes style, "max-height: var(--shareable-preview-max-height)"
     end
-    assert_select "#{image}[hidden]"
-    refute_select "#{image}[loading='lazy']"
+    assert_select frame do |nodes|
+      iframe = nodes.first
+      sandbox = iframe["sandbox"].to_s
+      assert_equal "allow-scripts", sandbox
+      refute_includes sandbox, "allow-same-origin"
+      assert_equal preset.width.to_s, iframe["width"]
+      assert_equal preset.height.to_s, iframe["height"]
+      assert_equal "-1", iframe["tabindex"]
+      assert_includes iframe["src"].to_s, "/recording_studio_shareable/preview"
+      assert_includes iframe["title"].to_s, preset.label
+      assert_includes iframe["style"].to_s, "transform-origin: top left"
+    end
     assert_select "#{status}[hidden]", text: "This image could not be loaded."
     assert_select "#{retry_button}[hidden]"
     assert_select "#{retry_button} button", text: "Try again"

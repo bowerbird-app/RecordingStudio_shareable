@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.7.5] - 2026-12-24
+
+### Added
+- Visual share previews load the artwork HTML from an authenticated preview endpoint and show it in a sandboxed iframe scaled to the selected format.
+- Download image and Copy image swap to a FlatPack loading button while the JPEG is generated.
+
+### Changed
+- Opening a visual share or switching format no longer renders a JPEG. Chromium runs when someone downloads, copies, or uses device share.
+- The visual preview no longer shows a JPEG image or a FlatPack skeleton shimmer.
+
+### Upgrade notes
+- Mounted engines now serve `GET preview` for the visual share HTML preview. Hosts that list engine paths in a CSP `frame-src` or `child-src` directive should allow that preview URL. The iframe uses `sandbox="allow-scripts"` and does not use `allow-same-origin`.
+- Hosts that render visual shares should rebuild the stylesheet so the preview frame utilities apply.
+
 ## [0.7.4] - 2026-12-23
 
 ### Added
@@ -257,7 +271,8 @@ New addons copied from this template are born on Recording Studio 4.x.
 - Comprehensive README and documentation
 - Basic test suite with Minitest
 
-[Unreleased]: https://github.com/bowerbird-app/recording_studio_shareable/compare/v0.7.4...HEAD
+[Unreleased]: https://github.com/bowerbird-app/recording_studio_shareable/compare/v0.7.5...HEAD
+[0.7.5]: https://github.com/bowerbird-app/recording_studio_shareable/compare/v0.7.4...v0.7.5
 [0.7.4]: https://github.com/bowerbird-app/recording_studio_shareable/compare/v0.7.3...v0.7.4
 [0.7.3]: https://github.com/bowerbird-app/recording_studio_shareable/compare/v0.7.2...v0.7.3
 [0.7.2]: https://github.com/bowerbird-app/recording_studio_shareable/compare/v0.7.1...v0.7.2

@@ -30,6 +30,10 @@ module RecordingStudioShareable
       recording_studio_shareable.public_send(helper, token: session.token)
     end
 
+    def shareable_preview_path(session)
+      recording_studio_shareable.preview_path(token: session.token)
+    end
+
     private
 
     def render_share_trigger(session, when_unavailable:)

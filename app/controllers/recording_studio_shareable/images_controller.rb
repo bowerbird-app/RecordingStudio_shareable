@@ -10,6 +10,20 @@ module RecordingStudioShareable
       send_jpeg(disposition: "attachment")
     end
 
+    def preview
+      session = load_session_from_token
+      return head :forbidden unless session.visual?
+
+      html = render_artwork(session)
+      expires_in cache_ttl, public: false
+      render body: ArtworkDocument.wrap(html, format: session.format, preview: true),
+             content_type: "text/html"
+    rescue ShareToken::Invalid, ShareContext::Rejected
+      head :forbidden
+    rescue ImageRenderer::Unavailable
+      head :service_unavailable
+    end
+
     private
 
     def send_jpeg(disposition:)
