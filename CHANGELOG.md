@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.7.4] - 2026-12-23
+
+### Added
+- Artwork HTML can define `window.__shareableReady`. Ferrum runs that hook after fonts and images settle, then waits two animation frames before the JPEG screenshot. The hook shares the remaining renderer timeout. A timeout or error still screenshots the current page.
+
+### Changed
+- Format and named-share clicks in the visual share modal update the selected control and show the format-sized skeleton immediately. A superseded sheet request and JPEG preview load are aborted.
+- JPEG responses send `Cache-Control: private` and a strong `ETag`. A matching `If-None-Match` returns `304 Not Modified`.
+- A cached JPEG is reused without rendering the artwork HTML again. The cache key uses a cheap artwork source digest instead of the rendered HTML.
+- Ferrum keeps one warm Chromium process per worker and opens a fresh page for each JPEG.
+
+### Upgrade notes
+- Hosts that render visual shares should rebuild the stylesheet only if they skipped the `0.7.3` skeleton rebuild.
+- JPEG cache keys changed. Old `Rails.cache` entries miss once and refill. Hosts that change artwork from files or attachments without bumping the recordable `updated_at` (or `cache_key_with_version`) should touch the recordable or pass a versioned context record.
+- Each Puma worker keeps one warm Chromium process. Budget RAM for that process in addition to `renderer_concurrency` pages.
+- Hosts that auto-size artwork after web fonts load can define `window.__shareableReady`. No change is required when the hook is absent.
+
 ## [0.7.3] - 2026-12-23
 
 ### Added
@@ -240,7 +257,8 @@ New addons copied from this template are born on Recording Studio 4.x.
 - Comprehensive README and documentation
 - Basic test suite with Minitest
 
-[Unreleased]: https://github.com/bowerbird-app/recording_studio_shareable/compare/v0.7.3...HEAD
+[Unreleased]: https://github.com/bowerbird-app/recording_studio_shareable/compare/v0.7.4...HEAD
+[0.7.4]: https://github.com/bowerbird-app/recording_studio_shareable/compare/v0.7.3...v0.7.4
 [0.7.3]: https://github.com/bowerbird-app/recording_studio_shareable/compare/v0.7.2...v0.7.3
 [0.7.2]: https://github.com/bowerbird-app/recording_studio_shareable/compare/v0.7.1...v0.7.2
 [0.7.1]: https://github.com/bowerbird-app/recording_studio_shareable/compare/v0.7.0...v0.7.1

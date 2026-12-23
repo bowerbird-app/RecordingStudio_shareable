@@ -24,11 +24,27 @@ module RecordingStudioShareable
     end
 
     def stream_jpeg(session, disposition)
-      bytes = ImageCache.fetch(session, html: render_artwork(session))
+      cache = ImageCache.new(session)
+      return if fresh_jpeg?(cache)
+
+      bytes = cache.fetch { render_artwork(session) }
       send_data bytes,
                 type: "image/jpeg",
                 disposition: disposition,
                 filename: session.download_filename
+    end
+
+    def fresh_jpeg?(cache)
+      expires_in cache_ttl, public: false
+      response.headers["ETag"] = %("#{cache.etag}")
+      return false unless request.fresh?(response)
+
+      head :not_modified
+      true
+    end
+
+    def cache_ttl
+      RecordingStudioShareable.configuration.image_cache_ttl.to_i
     end
 
     def render_artwork(session)

@@ -78,6 +78,8 @@ class VisualShareTest < ActionDispatch::IntegrationTest
     assert_select "a.fp-button-current[aria-current='page'][aria-label='Pinterest']"
     assert_select "[data-controller='flat-pack--overflow-row']"
     assert_select "a[data-shareable-sheet-url]", minimum: 6
+    assert_select "a[data-shareable-preview-width='1080'][data-shareable-preview-height='1920']", text: /Story/
+    assert_select "a[data-shareable-preview-width='1080'][data-shareable-preview-height='1080']", text: /Square/
     refute_select "a[data-fp-nav='replace']"
     assert_select "a[aria-label='LinkedIn']", text: /LinkedIn/
     assert_select "a[aria-label='Instagram']", text: /Instagram/
@@ -221,6 +223,7 @@ class VisualShareTest < ActionDispatch::IntegrationTest
     assert_equal "image/jpeg", response.media_type
     size = RecordingStudioShareable::JpegInfo.dimensions(response.body)
     assert_equal({ width: 1080, height: 1080 }, size)
+    assert_private_jpeg_cache_headers
 
     get recording_studio_shareable.image_path(token: session.token)
     assert_response :success
@@ -262,11 +265,13 @@ class VisualShareTest < ActionDispatch::IntegrationTest
   def assert_visual_preview_loading_state(format:, aspect_ratio: nil)
     preset = RecordingStudioShareable::Format.fetch(format)
     aspect_ratio ||= preset.aspect_ratio
+    preview = ".flat-pack-modal__aside [data-recording-studio-shareable--share-target='preview']"
     skeleton = ".flat-pack-modal__aside [data-recording-studio-shareable--share-target='previewSkeleton']"
     image = ".flat-pack-modal__aside img[data-recording-studio-shareable--share-target='previewImage']"
     status = ".flat-pack-modal__aside [data-recording-studio-shareable--share-target='previewStatus']"
     retry_button = ".flat-pack-modal__aside [data-recording-studio-shareable--share-target='previewRetry']"
 
+    assert_select "#{preview}[aria-busy='true']"
     assert_select skeleton
     assert_select "#{skeleton}[role='status'][aria-busy='true']"
     refute_select "#{skeleton}[hidden]"
@@ -288,5 +293,13 @@ class VisualShareTest < ActionDispatch::IntegrationTest
     assert_select "#{retry_button}[hidden]"
     assert_select "#{retry_button} button", text: "Try again"
     refute_select ".flat-pack-modal__aside", text: "Preparing image…"
+  end
+
+  def assert_private_jpeg_cache_headers
+    cache_control = response.headers["Cache-Control"].to_s
+    assert_includes cache_control, "private"
+    assert_includes cache_control, "max-age=#{RecordingStudioShareable.configuration.image_cache_ttl.to_i}"
+    refute_includes cache_control, "public"
+    assert_match(/\A"[0-9a-f]{64}"\z/, response.headers["ETag"].to_s)
   end
 end

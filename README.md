@@ -157,7 +157,7 @@ Mount the engine so the lazy sheet and JPEG endpoints can answer:
 mount RecordingStudioShareable::Engine, at: "/recording_studio_shareable"
 ```
 
-`share_button` opens one FlatPack modal. The sheet loads when Share is clicked. A visual share puts the format switcher, JPEG preview, Download image, and Copy image in the left modal aside. While the JPEG loads, the preview shows a FlatPack skeleton shimmer sized to the selected format. The image stays hidden until it loads, so the sheet does not jump. If the image fails, the sheet shows "This image could not be loaded." and Try again. Download image and Copy image sit centered under the preview at their natural width. The right column shows an editable caption. Copy link, Copy caption, and one compose button sit in a right-justified row under the textarea. Copy link appears only when a public URL exists. Copy caption appears only when a caption exists. The compose button appears when the selected share maps to X, LinkedIn, Facebook, Pinterest, or email. LinkedIn, Facebook, and Pinterest need a public URL that already passed Shareable URL safety. X and email can use the caption, the public URL, or both. Instagram has no compose button. Editing the caption updates the X, Pinterest, and email compose links. The visual sheet does not print the URL or handle copy buttons. A link-only share stays a single column.
+`share_button` opens one FlatPack modal. The sheet loads when Share is clicked. A visual share puts the format switcher, JPEG preview, Download image, and Copy image in the left modal aside. Clicking another format or named share selects that control immediately, hides the stale preview, and shows a FlatPack skeleton shimmer sized to the clicked format. A later click aborts the previous sheet request and JPEG load. While the JPEG loads, the preview shows a FlatPack skeleton shimmer sized to the selected format. The image stays hidden until it loads, so the sheet does not jump. If the image or sheet fails, the sheet shows "This image could not be loaded." and Try again. Download image and Copy image sit centered under the preview at their natural width. The right column shows an editable caption. Copy link, Copy caption, and one compose button sit in a right-justified row under the textarea. Copy link appears only when a public URL exists. Copy caption appears only when a caption exists. The compose button appears when the selected share maps to X, LinkedIn, Facebook, Pinterest, or email. LinkedIn, Facebook, and Pinterest need a public URL that already passed Shareable URL safety. X and email can use the caption, the public URL, or both. Instagram has no compose button. Editing the caption updates the X, Pinterest, and email compose links. The visual sheet does not print the URL or handle copy buttons. A link-only share stays a single column.
 
 ## Host enrichment
 
@@ -186,7 +186,13 @@ RecordingStudioShareable.configure do |config|
 end
 ```
 
-Shareable renders the artwork HTML at the preset viewport, waits for fonts and images, writes a JPEG, and caches it in `Rails.cache`. Chromium has up to 30 seconds to start. There are no Shareable tables and no background jobs.
+Shareable renders the artwork HTML at the preset viewport, waits for fonts and images, writes a JPEG, and caches it in `Rails.cache`. Each process keeps one warm Chromium browser and opens a fresh page per JPEG. Chromium has up to 30 seconds to start. There are no Shareable tables and no background jobs.
+
+Artwork HTML may define `window.__shareableReady` as a function. After fonts and images settle, Ferrum calls that function and waits for its returned promise, using whatever time remains on `renderer_timeout`. When the hook finishes, Chromium paints two animation frames before the screenshot. A missing hook skips that wait. A hook timeout or error still screenshots the current page.
+
+JPEG cache keys include the recordable type and id, `cache_key_with_version` or `updated_at`, share, format, signed context versions, JPEG quality, and a digest of the artwork component class plus its source and sidecar template files. A cache hit does not call `render_to_string`. Inline and download responses send `Cache-Control: private, max-age=<image_cache_ttl>` and a strong `ETag`. They stay private because the host `authenticate_request` still gates the sheet.
+
+If a host changes artwork from an attached file or other external state without bumping the recordable `updated_at`, touch the recordable or include a versioned context record so the cache key changes.
 
 ## Not built yet
 

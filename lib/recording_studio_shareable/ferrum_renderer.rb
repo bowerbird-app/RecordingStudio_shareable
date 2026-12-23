@@ -1,47 +1,98 @@
 # frozen_string_literal: true
 
+require_relative "ferrum_browser"
+require_relative "ferrum_asset_wait"
+
 module RecordingStudioShareable
-  # Optional headless Chromium adapter. Link-only hosts never load this file's gem.
   class FerrumRenderer
     BLOCKED_SCHEMES = %w[file ftp].freeze
 
-    def initialize(browser_path: nil, timeout: 15)
+    class << self
+      def browser_factory
+        FerrumBrowser.factory
+      end
+
+      def browser_factory=(factory)
+        FerrumBrowser.factory = factory
+      end
+
+      def current_browser
+        FerrumBrowser.current
+      end
+
+      def shutdown!
+        FerrumBrowser.shutdown!
+      end
+
+      def reset!
+        FerrumBrowser.reset!
+      end
+    end
+
+    def initialize(browser_path: nil, timeout: 15, browser_factory: nil)
       @browser_path = browser_path
       @timeout = timeout
+      @browser_factory = browser_factory
     end
 
     def render(html:, width:, height:, quality:)
-      require "ferrum"
-      browser = Ferrum::Browser.new(**browser_options(width, height))
-      page = browser.create_page
-      restrict_network(page)
-      page.set_viewport(width: width, height: height)
-      page.content = html
-      wait_for_assets(page)
-      page.screenshot(format: "jpeg", quality: quality, full: false, encoding: :binary)
-    ensure
-      browser&.quit
+      capture_with_browser(html, width, height, quality)
+    rescue StandardError => e
+      raise unless dead_browser?(e)
+
+      FerrumBrowser.restart!(browser_path: resolved_browser_path, timeout: @timeout, factory: factory)
+      capture_with_browser(html, width, height, quality)
     end
 
     private
 
-    def browser_options(width, height)
-      options = {
-        timeout: @timeout,
-        process_timeout: [@timeout, 30].max,
-        headless: true,
-        window_size: [width, height],
-        browser_options: { "no-sandbox": nil, "disable-gpu": nil }
-      }
-      path = @browser_path.presence || configuration_browser_path
-      options[:browser_path] = path if path.present?
-      options
+    def capture_with_browser(html, width, height, quality)
+      page = open_page(width, height)
+      page.content = html
+      FerrumAssetWait.new(timeout: @timeout).call(page)
+      page.screenshot(format: "jpeg", quality: quality, full: false, encoding: :binary)
+    ensure
+      close_page(page)
     end
 
-    def configuration_browser_path
-      RecordingStudioShareable.configuration.browser_path
+    def open_page(width, height)
+      browser = FerrumBrowser.checkout(
+        browser_path: resolved_browser_path,
+        timeout: @timeout,
+        factory: factory
+      )
+      page = browser.create_page
+      restrict_network(page)
+      page.set_viewport(width: width, height: height)
+      page
+    end
+
+    def factory
+      @browser_factory || FerrumBrowser.factory
+    end
+
+    def close_page(page)
+      page&.close
     rescue StandardError
       nil
+    end
+
+    def dead_browser?(error)
+      return true if error.class.name.to_s.include?("DeadBrowser")
+      return true if defined?(Ferrum::DeadBrowserError) && error.is_a?(Ferrum::DeadBrowserError)
+      return true if error.is_a?(Errno::EPIPE) || error.is_a?(Errno::ECONNRESET)
+
+      error.message.to_s.match?(/browser.*(closed|crash|disconnect)|connection.*(closed|reset)/i)
+    end
+
+    def resolved_browser_path
+      @browser_path.presence || RecordingStudioShareable.configuration.browser_path
+    rescue StandardError
+      @browser_path
+    end
+
+    def browser_options(_width, _height)
+      FerrumBrowser.options_for(resolved_browser_path, @timeout)
     end
 
     def restrict_network(page)
@@ -60,19 +111,6 @@ module RecordingStudioShareable
       BLOCKED_SCHEMES.include?(uri.scheme.to_s.downcase)
     rescue URI::InvalidURIError
       true
-    end
-
-    def wait_for_assets(page)
-      page.network.wait_idle(timeout: @timeout)
-      page.evaluate("document.fonts && document.fonts.ready")
-      page.evaluate(<<~JS)
-        Promise.all(Array.from(document.images).map((image) => {
-          if (image.complete) return Promise.resolve()
-          return new Promise((resolve) => { image.onload = image.onerror = resolve })
-        }))
-      JS
-    rescue Ferrum::TimeoutError, Ferrum::ScriptTimeoutError
-      nil
     end
   end
 end
