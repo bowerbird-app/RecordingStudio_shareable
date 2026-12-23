@@ -62,9 +62,11 @@ class VisualShareTest < ActionDispatch::IntegrationTest
     refute_select "[aria-label='Copy @bowerbirdstudio']"
     refute_select ".flat-pack-modal__body p", text: /press\.example/
     assert_select ".fp-modal--split[data-aside-position='left'][data-aside-width='half']"
-    assert_select ".flat-pack-modal__aside img[alt='Pinterest Story image']"
+    assert_select ".flat-pack-modal__aside img[alt='Pinterest Story image'][hidden]"
     assert_select ".flat-pack-modal__aside img.rounded-xl.shadow-md"
+    assert_visual_preview_loading_state(format: :story)
     refute_select ".flat-pack-modal__aside", text: /1080 × 1920/
+    refute_select ".flat-pack-modal__aside", text: "Preparing image…"
     assert_select ".flat-pack-modal__aside [aria-label='Download image']"
     assert_select ".flat-pack-modal__aside [aria-label='Copy image']"
     refute_select ".flat-pack-modal__aside [aria-label='Download image'].w-full"
@@ -168,6 +170,27 @@ class VisualShareTest < ActionDispatch::IntegrationTest
     assert_operator response.body.index('aria-label="Copy caption"'), :<, response.body.index('aria-label="Post on X"')
   end
 
+  test "visual preview skeleton matches each format and keeps error retry separate" do
+    {
+      story: "1080 / 1920",
+      portrait: "1080 / 1350",
+      square: "1080 / 1080",
+      landscape: "1200 / 630"
+    }.each do |format, aspect_ratio|
+      session = RecordingStudioShareable::ShareSession.for(
+        @coverage,
+        share: :coverage,
+        format: format,
+        context: { press_kit: @press_kit }
+      )
+
+      get recording_studio_shareable.sheet_path(token: session.token)
+
+      assert_response :success
+      assert_visual_preview_loading_state(format: format, aspect_ratio: aspect_ratio)
+    end
+  end
+
   test "article sheet keeps the simple link share ui" do
     session = RecordingStudioShareable::ShareSession.for(@coverage, share: :article)
 
@@ -180,6 +203,8 @@ class VisualShareTest < ActionDispatch::IntegrationTest
     refute_select ".flat-pack-modal__aside"
     refute_select "[aria-label='Download image']"
     refute_select "[aria-label='Download JPEG']"
+    refute_select "[data-recording-studio-shareable--share-target='previewSkeleton']"
+    refute_select "[data-recording-studio-shareable--share-target='previewImage']"
   end
 
   test "jpeg endpoint returns a cached image and rejects a tampered token" do
@@ -229,5 +254,39 @@ class VisualShareTest < ActionDispatch::IntegrationTest
     assert_select "button[aria-label='Copy link']"
     refute_select "[aria-label='Download image']"
     refute_select "[aria-label='Download JPEG']"
+    refute_select "[data-recording-studio-shareable--share-target='previewSkeleton']"
+  end
+
+  private
+
+  def assert_visual_preview_loading_state(format:, aspect_ratio: nil)
+    preset = RecordingStudioShareable::Format.fetch(format)
+    aspect_ratio ||= preset.aspect_ratio
+    skeleton = ".flat-pack-modal__aside [data-recording-studio-shareable--share-target='previewSkeleton']"
+    image = ".flat-pack-modal__aside img[data-recording-studio-shareable--share-target='previewImage']"
+    status = ".flat-pack-modal__aside [data-recording-studio-shareable--share-target='previewStatus']"
+    retry_button = ".flat-pack-modal__aside [data-recording-studio-shareable--share-target='previewRetry']"
+
+    assert_select skeleton
+    assert_select "#{skeleton}[role='status'][aria-busy='true']"
+    refute_select "#{skeleton}[hidden]"
+    assert_select skeleton do |nodes|
+      class_list = nodes.first["class"].to_s.split
+      style = nodes.first["style"].to_s
+      assert_includes class_list, "max-h-[32vh]"
+      assert_includes class_list, "md:max-h-[62vh]"
+      assert_includes class_list, "max-w-full"
+      assert_includes class_list, "before:animate-[fp-skeleton-shimmer_var(--skeleton-shimmer-duration)_linear_infinite]"
+      assert_includes style, "aspect-ratio: #{aspect_ratio}"
+      assert_includes style, "height: auto"
+      assert_includes style, "width: min(100%, calc(var(--shareable-preview-max-height) * #{preset.width} / #{preset.height}))"
+      assert_includes style, "max-height: var(--shareable-preview-max-height)"
+    end
+    assert_select "#{image}[hidden]"
+    refute_select "#{image}[loading='lazy']"
+    assert_select "#{status}[hidden]", text: "This image could not be loaded."
+    assert_select "#{retry_button}[hidden]"
+    assert_select "#{retry_button} button", text: "Try again"
+    refute_select ".flat-pack-modal__aside", text: "Preparing image…"
   end
 end

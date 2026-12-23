@@ -2,7 +2,7 @@ import { Controller } from "@hotwired/stimulus"
 
 // Device share, lazy-sheet loading, JPEG preview states, and focus restore.
 export default class extends Controller {
-  static targets = ["native", "preview", "previewImage", "previewStatus", "previewRetry", "caption", "compose"]
+  static targets = ["native", "preview", "previewImage", "previewSkeleton", "previewStatus", "previewRetry", "caption", "compose"]
   static values = { url: String, title: String, text: String, imageUrl: String, filename: String }
 
   connect() {
@@ -207,12 +207,14 @@ export default class extends Controller {
   }
 
   previewLoaded() {
+    if (this.hasPreviewSkeletonTarget) this.previewSkeletonTarget.hidden = true
     if (this.hasPreviewStatusTarget) this.previewStatusTarget.hidden = true
     if (this.hasPreviewRetryTarget) this.previewRetryTarget.hidden = true
     if (this.hasPreviewImageTarget) this.previewImageTarget.hidden = false
   }
 
   previewFailed() {
+    if (this.hasPreviewSkeletonTarget) this.previewSkeletonTarget.hidden = true
     if (this.hasPreviewStatusTarget) {
       this.previewStatusTarget.hidden = false
       this.previewStatusTarget.textContent = "This image could not be loaded."
@@ -226,12 +228,10 @@ export default class extends Controller {
 
     const image = this.previewImageTarget
     const source = image.getAttribute("src")
-    if (this.hasPreviewStatusTarget) {
-      this.previewStatusTarget.hidden = false
-      this.previewStatusTarget.textContent = "Preparing image…"
-    }
+    if (this.hasPreviewStatusTarget) this.previewStatusTarget.hidden = true
     if (this.hasPreviewRetryTarget) this.previewRetryTarget.hidden = true
-    image.hidden = false
+    if (this.hasPreviewSkeletonTarget) this.previewSkeletonTarget.hidden = false
+    image.hidden = true
     image.removeAttribute("src")
     image.setAttribute("src", source)
   }

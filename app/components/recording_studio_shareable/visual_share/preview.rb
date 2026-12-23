@@ -20,8 +20,10 @@ module RecordingStudioShareable
 
       def preview
         format = @session.format
-        content_tag(:div, class: "flex w-full items-center justify-center", **preview_data) do
-          safe_join([preview_status, preview_image(format), preview_retry])
+        content_tag(:div, class: "flex w-full flex-col items-center justify-center gap-3", **preview_data) do
+          safe_join(
+            [preview_skeleton(format), tag.img(**preview_image_attributes(format)), preview_status, preview_retry]
+          )
         end
       end
 
@@ -34,17 +36,27 @@ module RecordingStudioShareable
         }
       end
 
-      def preview_status
-        content_tag(
-          :p,
-          "Preparing image…",
-          class: "text-sm",
-          data: { recording_studio_shareable__share_target: "previewStatus" }
+      def preview_skeleton(format)
+        max_height = "var(--shareable-preview-max-height)"
+        render FlatPack::Skeleton::Component.new(
+          variant: :rectangle, shimmer: true,
+          class: "mx-auto max-h-[32vh] max-w-full shadow-md md:max-h-[62vh] " \
+                 "[--shareable-preview-max-height:32vh] md:[--shareable-preview-max-height:62vh]",
+          style: "aspect-ratio: #{format.aspect_ratio}; " \
+                 "width: min(100%, calc(#{max_height} * #{format.width} / #{format.height})); " \
+                 "height: auto; max-width: 100%; max-height: #{max_height}",
+          data: { recording_studio_shareable__share_target: "previewSkeleton" }
         )
       end
 
-      def preview_image(format)
-        tag.img(**preview_image_attributes(format))
+      def preview_status
+        content_tag(
+          :p,
+          "This image could not be loaded.",
+          class: "text-sm",
+          hidden: true,
+          data: { recording_studio_shareable__share_target: "previewStatus" }
+        )
       end
 
       def preview_image_attributes(format)
@@ -54,6 +66,7 @@ module RecordingStudioShareable
           class: "mx-auto h-auto max-h-[32vh] w-auto max-w-full rounded-xl object-contain shadow-md md:max-h-[62vh]",
           width: format.width,
           height: format.height,
+          hidden: true,
           data: preview_image_data
         }
       end
