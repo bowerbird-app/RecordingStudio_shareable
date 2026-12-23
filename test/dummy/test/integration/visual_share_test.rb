@@ -73,9 +73,16 @@ class VisualShareTest < ActionDispatch::IntegrationTest
     assert_select "a[aria-label='LinkedIn']", text: /LinkedIn/
     assert_select "a[aria-label='Instagram']", text: /Instagram/
     assert_select "a[aria-label='Pinterest']", text: /Pinterest/
+    assert_select "a[aria-label='LinkedIn'].fp-control-size-md"
+    assert_select "a[aria-label='Instagram'].fp-control-size-md"
+    assert_select "a[aria-label='Pinterest'].fp-control-size-md"
     assert_select "a[aria-label='LinkedIn'] svg"
     assert_select "a[aria-label='Instagram'] svg"
     assert_select "a[aria-label='Pinterest'] svg"
+    assert_select "[aria-label='Copy caption'].fp-control-size-md"
+    assert_select "[aria-label='Copy link'].fp-control-size-md"
+    assert_select "[aria-label='Copy @bowerbirdstudio'].fp-control-size-md"
+    refute_select ".fp-control-size-sm"
     refute_select "[role='tooltip']"
     refute_select "[data-flat-pack--tooltip-placement-value]"
     assert_select "a, button", text: /Story/

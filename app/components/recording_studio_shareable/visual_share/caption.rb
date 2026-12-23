@@ -43,7 +43,7 @@ module RecordingStudioShareable
           target: CAPTION_FIELD_ID,
           label: "Copy caption",
           style: :secondary,
-          size: :sm
+          size: :md
         )
       end
 
@@ -63,7 +63,7 @@ module RecordingStudioShareable
           text: @session.url,
           label: "Copy link",
           style: :secondary,
-          size: :sm,
+          size: :md,
           class: "shrink-0 whitespace-nowrap"
         )
       end
@@ -89,7 +89,7 @@ module RecordingStudioShareable
           text: handle[:value],
           label: "Copy #{handle[:label]}",
           style: :secondary,
-          size: :sm
+          size: :md
         )
       end
     end

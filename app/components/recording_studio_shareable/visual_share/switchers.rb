@@ -22,7 +22,7 @@ module RecordingStudioShareable
       end
 
       def format_segments
-        FlatPack::SegmentedButtons::Component.new(indicator: :slide, size: :sm).tap do |group|
+        FlatPack::SegmentedButtons::Component.new(indicator: :slide, size: :md).tap do |group|
           @session.formats.each do |format|
             group.button(**format_segment(format))
           end
@@ -52,7 +52,7 @@ module RecordingStudioShareable
       def share_switcher_options(share, selected, path)
         {
           text: share.label, icon: share.icon, style: selected ? :primary : :secondary,
-          size: :sm, current: selected, href: path,
+          size: :md, current: selected, href: path,
           aria: { label: share.label }, data: { shareable_sheet_url: path }
         }
       end

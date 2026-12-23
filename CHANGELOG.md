@@ -22,6 +22,7 @@ This branch ships as `0.7.2`.
 - Dummy and development lockfiles pin FlatPack `v0.5.34`. Dummy importmap pins FlatPack `focus_trap`, `click_outside`, `positioning`, `remote_query`, and `reorder_items`, and drops the removed `flat_pack/heroicons` pin.
 - Visual share sheets use the FlatPack modal aside. Link-only sheets stay single-column.
 - The visual aside holds the format switcher, JPEG preview, Download image, and Copy image. The right column shows an editable caption. Copy caption copies the current textarea value. When a public URL exists, the display URL and Copy link sit below the caption.
+- Visual share modal buttons use FlatPack `size: :md`, including the named-share switcher, format switcher, and copy buttons.
 - Dummy announcement coverage has a public URL so the visual sheet can show Copy link. Instagram coverage still has no URL.
 - Dummy coverage shares use the `linkedin`, `instagram`, and `pinterest` marks so the visual sheet can show FlatPack brand icons.
 - Ferrum waits up to 30 seconds for Chromium to start, instead of Ferrum's 10 second default.
