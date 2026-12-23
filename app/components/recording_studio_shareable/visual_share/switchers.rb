@@ -36,7 +36,8 @@ module RecordingStudioShareable
 
       def format_segment_options(format, path)
         {
-          text: format.label, selected: format.key == @session.format.key, href: path,
+          text: format.label, icon: format.icon, icon_only: true, title: format.label,
+          selected: format.key == @session.format.key, href: path,
           data: format_preview_data(format, path)
         }
       end

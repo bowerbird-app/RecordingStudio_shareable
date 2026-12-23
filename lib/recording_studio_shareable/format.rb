@@ -4,10 +4,10 @@ module RecordingStudioShareable
   # Fixed JPEG sizes. Hosts pick a preset. They cannot invent pixel dimensions.
   class Format
     PRESETS = {
-      story: { width: 1080, height: 1920, label: "Story", icon: "device-phone-mobile" },
-      portrait: { width: 1080, height: 1350, label: "Portrait", icon: "photo" },
-      square: { width: 1080, height: 1080, label: "Square", icon: "photo" },
-      landscape: { width: 1200, height: 630, label: "Landscape", icon: "rectangle-group" }
+      story: { width: 1080, height: 1920, label: "Story", icon: "aspect-tall" },
+      portrait: { width: 1080, height: 1350, label: "Portrait", icon: "aspect-portrait" },
+      square: { width: 1080, height: 1080, label: "Square", icon: "aspect-square" },
+      landscape: { width: 1200, height: 630, label: "Landscape", icon: "aspect-landscape" }
     }.freeze
 
     attr_reader :key, :width, :height, :label, :icon
