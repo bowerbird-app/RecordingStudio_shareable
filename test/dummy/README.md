@@ -35,7 +35,7 @@ Then open the app and sign in with:
 - `/press` - published page with the simple link-share modal
 - `/pages` - page list with share buttons in disable mode
 - `/coverage` - visual share list; each row opens the same lazy modal
-- `/coverage/story` - visual share demo. The left aside holds Story and Square, the JPEG, and centered Download image and Copy image buttons. Switching format selects that segment immediately and shows a format-sized skeleton while the next JPEG loads. The right column shows named share buttons in an OverflowRow, an editable caption, and a right-justified action row under the textarea. X shows Copy link, Copy caption, and Post on X. Instagram has no public URL, so that sheet shows only Copy caption.
+- `/coverage/story` - visual share demo. The left aside holds Story and Square, a scaled HTML preview, and centered Download image and Copy image buttons. Switching format selects that segment immediately and resizes the preview. JPEG rendering waits until Download image, Copy image, or device share. The right column shows named share buttons in an OverflowRow, an editable caption, and a right-justified action row under the textarea. X shows Copy link, Copy caption, and Post on X. Instagram has no public URL, so that sheet shows only Copy caption.
 - `/docs/install`, `/docs/config`, `/docs/recordable_types`, `/docs/recordings_tree`, `/docs/gem_views`, `/docs/methods` - dummy-only starter pages
 - `/up` - Rails health check
 

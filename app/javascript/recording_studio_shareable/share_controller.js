@@ -1,16 +1,21 @@
 import { Controller } from "@hotwired/stimulus"
 
-// Device share, lazy-sheet loading, JPEG preview states, and focus restore.
 export default class extends Controller {
-  static targets = ["native", "preview", "previewImage", "previewSkeleton", "previewStatus", "previewRetry", "caption", "compose"]
+  static targets = [
+    "native", "preview", "previewStage", "previewFrame", "previewStatus", "previewRetry",
+    "caption", "compose", "downloadButton", "downloadLoading", "copyButton", "copyLoading"
+  ]
   static values = { url: String, title: String, text: String, imageUrl: String, filename: String }
 
   connect() {
     this.sheetRequest = 0
     this.sheetAbort = null
+    this.previewAbort = null
     this.pendingSheetUrl = null
     this.sheetFailed = false
+    this.imageBusy = false
     this.opener = null
+    this.previewObserver = null
     this.prepareSheet = this.prepareSheet.bind(this)
     this.restoreFocus = this.restoreFocus.bind(this)
     if (this.loader) {
@@ -18,13 +23,15 @@ export default class extends Controller {
       this.bindModalClose()
     }
     this.revealNativeShare()
-    this.syncPreviewIfReady()
+    this.bindPreview()
     this.syncCompose()
     this.revealCurrentShare()
   }
 
   disconnect() {
     this.abortSheetRequest()
+    this.abortPreviewCheck()
+    this.unbindPreview()
     if (!this.loader) return
 
     document.removeEventListener("click", this.prepareSheet, true)
@@ -95,43 +102,43 @@ export default class extends Controller {
 
   showPendingPreview(trigger) {
     const preview = this.previewNode("preview")
-    const image = this.previewNode("previewImage")
-    const skeleton = this.previewNode("previewSkeleton")
+    const stage = this.previewNode("previewStage")
+    const frame = this.previewNode("previewFrame")
     const status = this.previewNode("previewStatus")
     const retry = this.previewNode("previewRetry")
-    if (!preview && !image && !skeleton) return
+    if (!preview && !stage && !frame) return
 
-    this.abortPreviewLoad(image)
+    this.abortPreviewLoad(frame)
     this.clearSheetRetry()
     if (preview) preview.setAttribute("aria-busy", "true")
-    if (image) image.hidden = true
     if (status) status.hidden = true
     if (retry) retry.hidden = true
-    if (skeleton) {
-      skeleton.hidden = false
-      this.sizeSkeleton(skeleton, trigger)
-    }
+    if (stage) this.sizePreviewStage(stage, trigger)
   }
 
-  abortPreviewLoad(image = this.previewNode("previewImage")) {
-    if (!image) return
+  abortPreviewLoad(frame = this.previewNode("previewFrame")) {
+    this.abortPreviewCheck()
+    if (!frame) return
 
-    image.hidden = true
-    image.removeAttribute("src")
+    const source = frame.getAttribute("src")
+    if (source) frame.dataset.previewSrc = source
+    frame.hidden = true
+    frame.removeAttribute("src")
   }
 
-  sizeSkeleton(skeleton, trigger) {
+  sizePreviewStage(stage, trigger) {
     const width = trigger.getAttribute("data-shareable-preview-width")
     const height = trigger.getAttribute("data-shareable-preview-height")
     if (!width || !height) return
 
     const aspect = trigger.getAttribute("data-shareable-aspect-ratio") || `${width} / ${height}`
     const maxHeight = "var(--shareable-preview-max-height)"
-    skeleton.style.aspectRatio = aspect
-    skeleton.style.width = `min(100%, calc(${maxHeight} * ${width} / ${height}))`
-    skeleton.style.height = "auto"
-    skeleton.style.maxWidth = "100%"
-    skeleton.style.maxHeight = maxHeight
+    stage.style.aspectRatio = aspect
+    stage.style.width = `min(100%, calc(${maxHeight} * ${width} / ${height}))`
+    stage.style.height = "auto"
+    stage.style.maxWidth = "100%"
+    stage.style.maxHeight = maxHeight
+    this.scalePreview()
   }
 
   recoverSheetFailure(wasOpening) {
@@ -218,7 +225,7 @@ export default class extends Controller {
         "recording-studio-shareable--share"
       )
       share?.revealNativeShare()
-      share?.syncPreviewIfReady()
+      share?.bindPreview()
       share?.syncCompose()
       share?.revealCurrentShare()
     })
@@ -310,42 +317,90 @@ export default class extends Controller {
     this.nativeTarget.classList.remove("hidden")
   }
 
-  syncPreviewIfReady() {
-    const image = this.hasPreviewImageTarget ? this.previewImageTarget : this.previewNode("previewImage")
-    if (!image) return
-    if (image.complete && image.naturalWidth > 0) {
+  bindPreview() {
+    this.unbindPreview()
+    const stage = this.hasPreviewStageTarget ? this.previewStageTarget : this.previewNode("previewStage")
+    const frame = this.hasPreviewFrameTarget ? this.previewFrameTarget : this.previewNode("previewFrame")
+    if (!stage || !frame) return
+
+    this.previewObserver = new ResizeObserver(() => this.scalePreview())
+    this.previewObserver.observe(stage)
+    this.scalePreview()
+    this.verifyPreview(frame)
+  }
+
+  unbindPreview() {
+    if (!this.previewObserver) return
+
+    this.previewObserver.disconnect()
+    this.previewObserver = null
+  }
+
+  scalePreview() {
+    const stage = this.hasPreviewStageTarget ? this.previewStageTarget : this.previewNode("previewStage")
+    const frame = this.hasPreviewFrameTarget ? this.previewFrameTarget : this.previewNode("previewFrame")
+    if (!stage || !frame) return
+
+    const width = Number(frame.getAttribute("width"))
+    if (!width || stage.clientWidth <= 0) return
+
+    frame.style.transform = `scale(${stage.clientWidth / width})`
+  }
+
+  async verifyPreview(frame) {
+    const source = frame.getAttribute("src")
+    if (!source) return
+
+    this.abortPreviewCheck()
+    this.previewAbort = new AbortController()
+    try {
+      const response = await fetch(source, {
+        credentials: "same-origin",
+        signal: this.previewAbort.signal
+      })
+      if (!response.ok) {
+        this.previewFailed({ force: true })
+        return
+      }
       this.previewLoaded()
+    } catch (error) {
+      if (error && error.name === "AbortError") return
+      this.previewFailed({ force: true })
     }
+  }
+
+  abortPreviewCheck() {
+    if (!this.previewAbort) return
+
+    this.previewAbort.abort()
+    this.previewAbort = null
   }
 
   previewLoaded() {
     const preview = this.hasPreviewTarget ? this.previewTarget : this.previewNode("preview")
-    const skeleton = this.hasPreviewSkeletonTarget ? this.previewSkeletonTarget : this.previewNode("previewSkeleton")
     const status = this.hasPreviewStatusTarget ? this.previewStatusTarget : this.previewNode("previewStatus")
     const retry = this.hasPreviewRetryTarget ? this.previewRetryTarget : this.previewNode("previewRetry")
-    const image = this.hasPreviewImageTarget ? this.previewImageTarget : this.previewNode("previewImage")
+    const frame = this.hasPreviewFrameTarget ? this.previewFrameTarget : this.previewNode("previewFrame")
     if (preview) preview.setAttribute("aria-busy", "false")
-    if (skeleton) skeleton.hidden = true
     if (status) status.hidden = true
     if (retry) retry.hidden = true
-    if (image) image.hidden = false
+    if (frame) frame.hidden = false
+    this.scalePreview()
   }
 
   previewFailed(options = {}) {
-    const image = this.hasPreviewImageTarget ? this.previewImageTarget : this.previewNode("previewImage")
-    if (!options.force && image && !image.getAttribute("src")) return
+    const frame = this.hasPreviewFrameTarget ? this.previewFrameTarget : this.previewNode("previewFrame")
+    if (!options.force && frame && !frame.getAttribute("src")) return
 
     const preview = this.hasPreviewTarget ? this.previewTarget : this.previewNode("preview")
-    const skeleton = this.hasPreviewSkeletonTarget ? this.previewSkeletonTarget : this.previewNode("previewSkeleton")
     const status = this.hasPreviewStatusTarget ? this.previewStatusTarget : this.previewNode("previewStatus")
     const retry = this.hasPreviewRetryTarget ? this.previewRetryTarget : this.previewNode("previewRetry")
     if (preview) preview.setAttribute("aria-busy", "false")
-    if (skeleton) skeleton.hidden = true
     if (status) {
       status.hidden = false
       status.textContent = "This image could not be loaded."
     }
-    if (image) image.hidden = true
+    if (frame) frame.hidden = true
     if (retry) retry.hidden = false
   }
 
@@ -359,21 +414,23 @@ export default class extends Controller {
       return
     }
 
-    const image = this.hasPreviewImageTarget ? this.previewImageTarget : this.previewNode("previewImage")
-    if (!image) return
+    const frame = this.hasPreviewFrameTarget ? this.previewFrameTarget : this.previewNode("previewFrame")
+    if (!frame) return
 
-    const source = image.getAttribute("src")
+    const source = frame.dataset.previewSrc || frame.getAttribute("src")
     const status = this.hasPreviewStatusTarget ? this.previewStatusTarget : this.previewNode("previewStatus")
     const retry = this.hasPreviewRetryTarget ? this.previewRetryTarget : this.previewNode("previewRetry")
-    const skeleton = this.hasPreviewSkeletonTarget ? this.previewSkeletonTarget : this.previewNode("previewSkeleton")
     const preview = this.hasPreviewTarget ? this.previewTarget : this.previewNode("preview")
     if (preview) preview.setAttribute("aria-busy", "true")
     if (status) status.hidden = true
     if (retry) retry.hidden = true
-    if (skeleton) skeleton.hidden = false
-    image.hidden = true
-    image.removeAttribute("src")
-    image.setAttribute("src", source)
+    frame.hidden = true
+    frame.removeAttribute("src")
+    if (source) {
+      frame.dataset.previewSrc = source
+      frame.setAttribute("src", source)
+    }
+    this.bindPreview()
   }
 
   async native(event) {
@@ -413,25 +470,89 @@ export default class extends Controller {
     link.click()
   }
 
-  async copyImage(event) {
+  async downloadImage(event) {
     event.preventDefault()
-    if (!this.hasImageUrlValue || !this.imageUrlValue) {
-      this.announceCopyImage("This image is not ready to copy.", "warning")
+    if (this.imageBusy) return
+
+    const url = event.currentTarget.getAttribute("href")
+    if (!url) {
+      this.announceImageAction("This image could not be downloaded.", "warning")
       return
     }
 
+    this.setImageBusy("download", true)
+    try {
+      const response = await fetch(url, { credentials: "same-origin" })
+      if (!response.ok) throw new Error("download")
+
+      const blob = await response.blob()
+      const filename = this.filenameFromDisposition(response.headers.get("Content-Disposition")) ||
+        this.filenameValue || "share.jpg"
+      const objectUrl = URL.createObjectURL(blob)
+      const link = document.createElement("a")
+      link.href = objectUrl
+      link.download = filename
+      link.click()
+      URL.revokeObjectURL(objectUrl)
+    } catch (_error) {
+      this.announceImageAction("This image could not be downloaded.", "warning")
+    } finally {
+      this.setImageBusy("download", false)
+    }
+  }
+
+  filenameFromDisposition(header) {
+    if (!header) return null
+
+    const encoded = header.match(/filename\*=UTF-8''([^;]+)/i)
+    if (encoded) return decodeURIComponent(encoded[1])
+
+    const quoted = header.match(/filename="([^"]+)"/i)
+    if (quoted) return quoted[1]
+
+    const plain = header.match(/filename=([^;]+)/i)
+    return plain ? plain[1].trim() : null
+  }
+
+  async copyImage(event) {
+    event.preventDefault()
+    if (this.imageBusy) return
+    if (!this.hasImageUrlValue || !this.imageUrlValue) {
+      this.announceImageAction("This image is not ready to copy.", "warning")
+      return
+    }
+
+    this.setImageBusy("copy", true)
     try {
       if (!navigator.clipboard || typeof navigator.clipboard.write !== "function" || typeof ClipboardItem === "undefined") {
-        this.announceCopyImage("This browser cannot copy the image. Download it instead.", "warning")
+        this.announceImageAction("This browser cannot copy the image. Download it instead.", "warning")
         return
       }
 
       const png = await this.pngBlob()
       await navigator.clipboard.write([new ClipboardItem({ "image/png": png })])
-      this.announceCopyImage("Image copied.", "success")
+      this.announceImageAction("Image copied.", "success")
     } catch (_error) {
-      this.announceCopyImage("This browser cannot copy the image. Download it instead.", "warning")
+      this.announceImageAction("This browser cannot copy the image. Download it instead.", "warning")
+    } finally {
+      this.setImageBusy("copy", false)
     }
+  }
+
+  setImageBusy(kind, busy) {
+    this.imageBusy = busy
+    const idle = kind === "download" ? this.actionNode("downloadButton") : this.actionNode("copyButton")
+    const loading = kind === "download" ? this.actionNode("downloadLoading") : this.actionNode("copyLoading")
+    if (idle) idle.hidden = busy
+    if (loading) loading.hidden = !busy
+  }
+
+  actionNode(name) {
+    if (name === "downloadButton" && this.hasDownloadButtonTarget) return this.downloadButtonTarget
+    if (name === "downloadLoading" && this.hasDownloadLoadingTarget) return this.downloadLoadingTarget
+    if (name === "copyButton" && this.hasCopyButtonTarget) return this.copyButtonTarget
+    if (name === "copyLoading" && this.hasCopyLoadingTarget) return this.copyLoadingTarget
+    return this.previewNode(name)
   }
 
   async pngBlob() {
@@ -452,7 +573,7 @@ export default class extends Controller {
     return png
   }
 
-  announceCopyImage(text, style) {
+  announceImageAction(text, style) {
     document.dispatchEvent(new CustomEvent("toast:add", { detail: { text: text, style: style } }))
   }
 }

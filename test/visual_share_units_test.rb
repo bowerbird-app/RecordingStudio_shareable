@@ -248,6 +248,28 @@ class VisualShareUnitsTest < Minitest::Test
     assert_equal 15, options[:timeout]
   end
 
+  def test_artwork_document_keeps_ferrum_html_free_of_the_preview_ready_script
+    format = RecordingStudioShareable::Format.fetch(:square)
+    html = RecordingStudioShareable::ArtworkDocument.wrap("<p>card</p>", format: format)
+
+    assert_includes html, "<p>card</p>"
+    assert_includes html, "width: 1080px"
+    refute_includes html, "<script>"
+    refute_includes html, "window.__shareableReady"
+  end
+
+  def test_artwork_document_preview_waits_for_fonts_images_and_the_ready_hook
+    format = RecordingStudioShareable::Format.fetch(:story)
+    html = RecordingStudioShareable::ArtworkDocument.wrap("<p>card</p>", format: format, preview: true)
+
+    assert_includes html, "<p>card</p>"
+    assert_includes html, "width: 1080px"
+    assert_includes html, "height: 1920px"
+    assert_includes html, "document.fonts"
+    assert_includes html, "document.images"
+    assert_includes html, "window.__shareableReady"
+  end
+
   def test_ferrum_renderer_blocks_file_urls
     renderer = RecordingStudioShareable::FerrumRenderer.new
 
