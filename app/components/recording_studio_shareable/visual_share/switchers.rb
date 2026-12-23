@@ -2,7 +2,6 @@
 
 module RecordingStudioShareable
   module VisualShare
-    # Share switcher is icon-only with tooltips. Format switcher is a segmented control.
     module Switchers
       private
 
@@ -42,9 +41,7 @@ module RecordingStudioShareable
 
       def share_switcher_control(share)
         selected = share.key == @session.share_key
-        render FlatPack::Tooltip::Component.new(text: share.label, placement: :bottom) do
-          render FlatPack::Button::Component.new(**share_switcher_button(share, selected))
-        end
+        render FlatPack::Button::Component.new(**share_switcher_button(share, selected))
       end
 
       def share_switcher_button(share, selected)
@@ -55,7 +52,7 @@ module RecordingStudioShareable
       def share_switcher_options(share, selected, path)
         {
           text: share.label, icon: share.icon, style: selected ? :primary : :secondary,
-          size: :sm, current: selected, icon_only: true, href: path,
+          size: :sm, current: selected, href: path,
           aria: { label: share.label }, data: { shareable_sheet_url: path }
         }
       end

@@ -70,13 +70,14 @@ class VisualShareTest < ActionDispatch::IntegrationTest
     assert_select "a.fp-button-current[aria-current='page'][aria-label='Pinterest']"
     assert_select "a[data-shareable-sheet-url]", minimum: 4
     refute_select "a[data-fp-nav='replace']"
+    assert_select "a[aria-label='LinkedIn']", text: /LinkedIn/
+    assert_select "a[aria-label='Instagram']", text: /Instagram/
+    assert_select "a[aria-label='Pinterest']", text: /Pinterest/
     assert_select "a[aria-label='LinkedIn'] svg"
     assert_select "a[aria-label='Instagram'] svg"
     assert_select "a[aria-label='Pinterest'] svg"
-    assert_select "[role='tooltip']", text: /LinkedIn/
-    assert_select "[role='tooltip']", text: /Instagram/
-    assert_select "[role='tooltip']", text: /Pinterest/
-    assert_select "[data-flat-pack--tooltip-placement-value='bottom']", minimum: 3
+    refute_select "[role='tooltip']"
+    refute_select "[data-flat-pack--tooltip-placement-value]"
     assert_select "a, button", text: /Story/
     assert_select "a, button", text: /Square/
     assert_select "p", text: "Caption"

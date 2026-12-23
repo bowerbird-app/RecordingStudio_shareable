@@ -14,7 +14,7 @@ This branch ships as `0.7.2`.
 - `share_button` helper with one lazy FlatPack modal. Link-only shares keep the original sheet. Visual shares put the JPEG preview in the left modal aside.
 - Optional Ferrum renderer and `Rails.cache` for on-demand JPEGs. No migrations.
 - Named shares accept an optional `icon:` FlatPack icon name, including brand marks. Visual share and format switchers are FlatPack icon buttons.
-- The visual share switcher is icon-only, with a FlatPack tooltip for the share name. Format buttons keep the icon and label.
+- The visual share switcher is a FlatPack button row with each named share's icon and label. Format buttons keep the icon and label.
 - Simple share destinations show FlatPack brand icons for LinkedIn, X, and Facebook, and the `envelope` icon for Email.
 
 ### Changed

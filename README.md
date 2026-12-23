@@ -115,7 +115,7 @@ The dummy app opts `Page` into Shareable and Publishable. Sign in and open `/pre
 
 ## Named shares and JPEG export
 
-A recordable can declare more than one named share. Each share has a label, optional FlatPack icon name, optional URL, optional artwork ViewComponent, format list, caption, and handles. `icon:` accepts any FlatPack icon, including brand marks such as `linkedin`, `instagram`, `pinterest`, and `x`. The visual sheet shows named shares as icon-only FlatPack buttons with a tooltip for the share name. Formats use FlatPack SegmentedButtons at the top of the left aside. A share with no `icon:` uses `share`.
+A recordable can declare more than one named share. Each share has a label, optional FlatPack icon name, optional URL, optional artwork ViewComponent, format list, caption, and handles. `icon:` accepts any FlatPack icon, including brand marks such as `linkedin`, `instagram`, `pinterest`, and `x`. The visual sheet shows named shares as FlatPack buttons with the share icon and label. Formats use FlatPack SegmentedButtons at the top of the left aside. A share with no `icon:` uses `share`.
 
 ```ruby
 include RecordingStudio::Capabilities::Shareable.to(
