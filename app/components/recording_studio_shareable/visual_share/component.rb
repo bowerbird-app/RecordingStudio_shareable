@@ -3,7 +3,6 @@
 require_relative "preview"
 require_relative "switchers"
 require_relative "caption"
-require_relative "share_row"
 
 module RecordingStudioShareable
   module VisualShare
@@ -11,7 +10,6 @@ module RecordingStudioShareable
       include Preview
       include Switchers
       include Caption
-      include ShareRow
 
       def initialize(session:, part: :body)
         super()
@@ -32,11 +30,22 @@ module RecordingStudioShareable
       def sheet_parts
         [
           share_switcher,
-          caption_card,
+          caption_section,
           copy_handles,
-          share_directly,
           native_share
         ].compact
+      end
+
+      def native_share
+        content_tag(:div, hidden: true, data: { recording_studio_shareable__share_target: "native" }) do
+          render FlatPack::Button::Component.new(
+            text: "Share",
+            style: :secondary,
+            class: "w-full",
+            aria: { label: "Share" },
+            data: { action: "click->recording-studio-shareable--share#native" }
+          )
+        end
       end
     end
   end

@@ -13,8 +13,8 @@ module RecordingStudioShareable
       end
 
       def preview_stage
-        content_tag(:div, class: "flex min-h-0 flex-1 flex-col items-center justify-center gap-3") do
-          safe_join([preview, dimensions])
+        content_tag(:div, class: "flex min-h-0 flex-1 flex-col items-center justify-center") do
+          preview
         end
       end
 
@@ -23,15 +23,6 @@ module RecordingStudioShareable
         content_tag(:div, class: "flex w-full items-center justify-center", **preview_data) do
           safe_join([preview_status, preview_image(format), preview_retry])
         end
-      end
-
-      def dimensions
-        format = @session.format
-        content_tag(
-          :p,
-          "#{format.width} × #{format.height}",
-          class: "text-sm tabular-nums text-[var(--surface-muted-content-color)]"
-        )
       end
 
       def preview_data

@@ -62,7 +62,7 @@ class VisualShareTest < ActionDispatch::IntegrationTest
     assert_select ".fp-modal--split[data-aside-position='left'][data-aside-width='half']"
     assert_select ".flat-pack-modal__aside img[alt='Pinterest Story image']"
     assert_select ".flat-pack-modal__aside img.rounded-xl.shadow-md"
-    assert_select ".flat-pack-modal__aside", text: /1080 × 1920/
+    refute_select ".flat-pack-modal__aside", text: /1080 × 1920/
     assert_select ".flat-pack-modal__aside [aria-label='Download image']"
     assert_select ".flat-pack-modal__aside [aria-label='Copy image']"
     assert_select ".flat-pack-modal__aside [aria-pressed='true']", text: /Story/
@@ -80,11 +80,13 @@ class VisualShareTest < ActionDispatch::IntegrationTest
     assert_select "a, button", text: /Story/
     assert_select "a, button", text: /Square/
     assert_select "p", text: "Caption"
-    assert_select "p", text: session.caption
-    assert_select "p", text: "Share directly"
-    assert_select "[aria-label='Share on LinkedIn'] svg"
-    assert_select "[aria-label='Share on X'] svg"
+    assert_select "textarea#shareable-caption[name='caption']", text: session.caption
+    refute_select "textarea#shareable-caption[readonly]"
+    assert_select "[data-flat-pack--clipboard-target-value='shareable-caption'] [aria-label='Copy caption']"
     assert_select "[aria-label='Copy link']"
+    refute_select "p", text: "Share directly"
+    refute_select "[aria-label='Share on LinkedIn']"
+    refute_select "[aria-label='Share on X']"
     refute_select "[aria-label='Download JPEG']"
   end
 
@@ -101,7 +103,7 @@ class VisualShareTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_nil session.url
     assert_select "p", text: "Caption"
-    assert_select "p", text: session.caption
+    assert_select "textarea#shareable-caption[name='caption']", text: session.caption
     refute_select "p", text: "Share directly"
     refute_select "[aria-label='Share on LinkedIn']"
     refute_select "[aria-label='Copy link']"
