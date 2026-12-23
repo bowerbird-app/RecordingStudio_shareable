@@ -74,6 +74,22 @@ class VisualShareTest < ActionDispatch::IntegrationTest
     refute_select ".flat-pack-modal__aside [aria-label='Copy image'].w-full"
     assert_select ".flat-pack-modal__aside .justify-center [aria-label='Download image']"
     assert_select ".flat-pack-modal__aside .justify-center [aria-label='Copy image']"
+    assert_below_md_icon_only_action(
+      ".flat-pack-modal__aside [aria-label='Download image']",
+      label: "Download image"
+    )
+    assert_below_md_icon_only_action(
+      ".flat-pack-modal__aside [aria-label='Copy image']",
+      label: "Copy image"
+    )
+    assert_below_md_icon_only_action(
+      ".flat-pack-modal__aside [data-recording-studio-shareable--share-target='downloadLoading']",
+      label: "Loading"
+    )
+    assert_below_md_icon_only_action(
+      ".flat-pack-modal__aside [data-recording-studio-shareable--share-target='copyLoading']",
+      label: "Loading"
+    )
     assert_select ".flat-pack-modal__aside [aria-pressed='true']", text: /Story/
     assert_select ".flat-pack-modal__body [aria-label='Download image']", count: 0
     assert_select "a.fp-button-current[aria-current='page'][aria-label='Pinterest']"
@@ -375,6 +391,26 @@ class VisualShareTest < ActionDispatch::IntegrationTest
     assert_select "#{retry_button}[hidden]"
     assert_select "#{retry_button} button", text: "Try again"
     refute_select ".flat-pack-modal__aside", text: "Preparing image…"
+  end
+
+  def assert_below_md_icon_only_action(selector, label:)
+    assert_select selector do |nodes|
+      node = nodes.first
+      classes = node["class"].to_s.split
+      assert_includes classes, "max-md:p-[var(--button-icon-only-padding-md)]"
+      assert_includes classes, "max-md:min-h-[var(--hit-target-min)]"
+      assert_includes classes, "max-md:min-w-[var(--hit-target-min)]"
+      assert_includes classes, "md:px-[var(--control-padding-x-md)]"
+      assert_includes classes, "md:py-[var(--control-padding-y-md)]"
+      assert_includes classes, "md:fp-control-size-md"
+      refute_includes classes, "px-[var(--control-padding-x-md)]"
+      refute_includes classes, "p-[var(--button-icon-only-padding-md)]"
+      refute_includes classes, "fp-hit-target"
+
+      label_span = node.css("span").find { |span| span.text.strip == label }
+      assert label_span, "expected #{selector} to keep the #{label.inspect} label"
+      assert_includes label_span["class"].to_s.split, "max-md:sr-only"
+    end
   end
 
   def assert_private_jpeg_cache_headers

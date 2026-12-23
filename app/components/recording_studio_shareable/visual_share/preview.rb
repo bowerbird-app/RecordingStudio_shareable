@@ -81,14 +81,14 @@ module RecordingStudioShareable
 
       def aside_actions
         content_tag(:div, class: "mt-auto flex flex-wrap items-center justify-center gap-2") do
-          safe_join([download_action, loading_action("Download image", :primary, "downloadLoading"),
-                     copy_image_action, loading_action("Copy image", :secondary, "copyLoading")])
+          safe_join([download_action, loading_action("Download image", :primary, "downloadLoading", "arrow-down-tray"),
+                     copy_image_action, loading_action("Copy image", :secondary, "copyLoading", "clipboard-document")])
         end
       end
 
       def download_action
         render FlatPack::Button::Component.new(
-          text: "Download image", icon: "arrow-down-tray", style: :primary, size: :md,
+          text: "Download image", icon: "arrow-down-tray", icon_only: :below_md, style: :primary, size: :md,
           href: helpers.shareable_image_path(@session, download: true),
           aria: { label: "Download image" },
           data: { turbo: false,
@@ -99,16 +99,16 @@ module RecordingStudioShareable
 
       def copy_image_action
         render FlatPack::Button::Component.new(
-          text: "Copy image", icon: "clipboard-document", style: :secondary, size: :md,
+          text: "Copy image", icon: "clipboard-document", icon_only: :below_md, style: :secondary, size: :md,
           aria: { label: "Copy image" },
           data: { recording_studio_shareable__share_target: "copyButton",
                   action: "click->recording-studio-shareable--share#copyImage" }
         )
       end
 
-      def loading_action(text, style, target)
+      def loading_action(text, style, target, icon)
         render FlatPack::Button::Component.new(
-          text: text, style: style, size: :md, loading: true, hidden: true,
+          text: text, icon: icon, icon_only: :below_md, style: style, size: :md, loading: true, hidden: true,
           data: { recording_studio_shareable__share_target: target }
         )
       end
