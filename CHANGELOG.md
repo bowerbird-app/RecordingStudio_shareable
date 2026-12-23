@@ -8,12 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
-- Dummy and development lockfiles pin FlatPack `v0.5.36`.
+- Dummy and development lockfiles pin FlatPack `v0.5.38`.
 - Visual share format presets use FlatPack aspect-ratio icons: `aspect-tall`, `aspect-portrait`, `aspect-square`, and `aspect-landscape`.
 - The visual share format switcher is icon-only at every breakpoint. Each segment keeps the format name as `aria-label` and a native `title` tooltip.
 
 ### Upgrade notes
-- Hosts that render visual share format icons need FlatPack `v0.5.36` or newer. This gem still does not declare a `flat_pack` runtime dependency. FlatPack `v0.5.36` needs no Tailwind rebuild and no `flat_pack:install` rerun.
+- Hosts that render visual share format icons need FlatPack `v0.5.38` or newer. This gem still does not declare a `flat_pack` runtime dependency. FlatPack `v0.5.38` fixes SegmentedButtons icon rendering. It needs no Tailwind rebuild and no `flat_pack:install` rerun.
 
 ## [0.7.6] - 2026-12-24
 

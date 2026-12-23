@@ -16,11 +16,8 @@ module RecordingStudioShareable
       def format_switcher
         return unless @session.switchable_formats?
 
-        group = format_segments
-        bind_format_segment_view_context(group)
-
         content_tag(:div, class: "flex justify-center") do
-          render group
+          render format_segments
         end
       end
 
@@ -29,16 +26,6 @@ module RecordingStudioShareable
           @session.formats.each do |format|
             group.button(**format_segment(format))
           end
-        end
-      end
-
-      # FlatPack SegmentedButtons renders each segment with `call`, so icon
-      # buttons never receive a view context and cannot render their SVG.
-      def bind_format_segment_view_context(group)
-        group.buttons.each do |segment|
-          button = segment.instance_variable_get(:@__vc_component_instance)
-          button.instance_variable_set(:@view_context, view_context)
-          button.__vc_original_view_context = view_context
         end
       end
 
