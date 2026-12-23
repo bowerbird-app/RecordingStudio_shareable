@@ -8,7 +8,7 @@ gemspec
 # recording_studio is not published to RubyGems; resolve the gemspec pin from GitHub.
 gem "recording_studio", github: "bowerbird-app/RecordingStudio", tag: "v7.7.1"
 # Core 7 depends on FlatPack, which is not published to RubyGems.
-gem "flat_pack", github: "bowerbird-app/flatpack", tag: "v0.5.34"
+gem "flat_pack", github: "bowerbird-app/flatpack", tag: "v0.5.36"
 
 gem "devise"
 gem "puma", "8.1.0"

@@ -54,7 +54,7 @@ class VisualSharePreviewBrowserTest < ActiveSupport::TestCase
     assert_in_delta story_box["width"].to_f / story_box["height"].to_f, 1080.0 / 1920.0, 0.05
 
     @requests.clear
-    square = @page.css("a,button").find { |node| node.text.include?("Square") }
+    square = @page.at_css("a[aria-label='Square'], button[aria-label='Square']")
     square.click
     wait_for("iframe[width='1080'][height='1080']")
     wait_for_preview_fit

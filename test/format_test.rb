@@ -10,11 +10,11 @@ class FormatTest < Minitest::Test
     assert_equal [1200, 630], size(:landscape)
   end
 
-  def test_presets_have_default_heroicon_names
-    assert_equal "device-phone-mobile", RecordingStudioShareable::Format.fetch(:story).icon
-    assert_equal "photo", RecordingStudioShareable::Format.fetch(:portrait).icon
-    assert_equal "photo", RecordingStudioShareable::Format.fetch(:square).icon
-    assert_equal "rectangle-group", RecordingStudioShareable::Format.fetch(:landscape).icon
+  def test_presets_have_default_aspect_ratio_icon_names
+    assert_equal "aspect-tall", RecordingStudioShareable::Format.fetch(:story).icon
+    assert_equal "aspect-portrait", RecordingStudioShareable::Format.fetch(:portrait).icon
+    assert_equal "aspect-square", RecordingStudioShareable::Format.fetch(:square).icon
+    assert_equal "aspect-landscape", RecordingStudioShareable::Format.fetch(:landscape).icon
   end
 
   def test_unknown_format_is_rejected

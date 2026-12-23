@@ -90,13 +90,14 @@ class VisualShareTest < ActionDispatch::IntegrationTest
       ".flat-pack-modal__aside [data-recording-studio-shareable--share-target='copyLoading']",
       label: "Loading"
     )
-    assert_select ".flat-pack-modal__aside [aria-pressed='true']", text: /Story/
+    assert_select ".flat-pack-modal__aside [aria-pressed='true'][aria-label='Story']"
+    assert_icon_only_format_switcher(%i[story square])
     assert_select ".flat-pack-modal__body [aria-label='Download image']", count: 0
     assert_select "a.fp-button-current[aria-current='page'][aria-label='Pinterest']"
     assert_select "[data-controller='flat-pack--overflow-row']"
     assert_select "a[data-shareable-sheet-url]", minimum: 6
-    assert_select "a[data-shareable-preview-width='1080'][data-shareable-preview-height='1920']", text: /Story/
-    assert_select "a[data-shareable-preview-width='1080'][data-shareable-preview-height='1080']", text: /Square/
+    assert_select "a[data-shareable-preview-width='1080'][data-shareable-preview-height='1920'][aria-label='Story']"
+    assert_select "a[data-shareable-preview-width='1080'][data-shareable-preview-height='1080'][aria-label='Square']"
     refute_select "a[data-fp-nav='replace']"
     assert_select "a[aria-label='LinkedIn']", text: /LinkedIn/
     assert_select "a[aria-label='Instagram']", text: /Instagram/
@@ -120,8 +121,8 @@ class VisualShareTest < ActionDispatch::IntegrationTest
     refute_select ".fp-control-size-sm"
     refute_select "[role='tooltip']"
     refute_select "[data-flat-pack--tooltip-placement-value]"
-    assert_select "a, button", text: /Story/
-    assert_select "a, button", text: /Square/
+    assert_select "a[aria-label='Story'][title='Story']"
+    assert_select "a[aria-label='Square'][title='Square']"
     assert_select "p", text: "Caption"
     assert_select "textarea#shareable-caption[name='caption']", text: session.caption
     refute_select "textarea#shareable-caption[readonly]"
@@ -187,6 +188,22 @@ class VisualShareTest < ActionDispatch::IntegrationTest
     end
     assert_select "textarea#shareable-caption[data-action*='syncCompose']"
     assert_operator response.body.index('aria-label="Copy caption"'), :<, response.body.index('aria-label="Post on X"')
+  end
+
+  test "instagram format switcher is icon-only with aspect icons labels and titles" do
+    session = RecordingStudioShareable::ShareSession.for(
+      @coverage,
+      share: :coverage,
+      format: :story,
+      context: { press_kit: @press_kit }
+    )
+
+    get recording_studio_shareable.sheet_path(token: session.token)
+
+    assert_response :success
+    assert_icon_only_format_switcher(%i[story portrait square landscape])
+    refute_select "[role='tooltip']"
+    refute_select "[data-flat-pack--tooltip-placement-value]"
   end
 
   test "visual preview iframe matches each format and keeps error retry separate" do
@@ -391,6 +408,25 @@ class VisualShareTest < ActionDispatch::IntegrationTest
     assert_select "#{retry_button}[hidden]"
     assert_select "#{retry_button} button", text: "Try again"
     refute_select ".flat-pack-modal__aside", text: "Preparing image…"
+  end
+
+  def assert_icon_only_format_switcher(format_keys)
+    format_keys.each do |key|
+      format = RecordingStudioShareable::Format.fetch(key)
+      selector = ".flat-pack-modal__aside a[aria-label='#{format.label}'][title='#{format.label}']"
+
+      assert_select selector do |nodes|
+        node = nodes.first
+        classes = node["class"].to_s.split
+        assert_includes classes, "p-[var(--button-icon-only-padding-md)]"
+        assert_includes classes, "fp-hit-target"
+        refute_includes node.text, format.label
+        svg = node.at_css("svg")
+        assert svg, "expected #{format.label} to render an icon"
+        icon_path = FlatPack::CustomIcons.fetch("outline", format.icon)[/\sd="([^"]+)"/, 1]
+        assert_includes svg.at_css("path")["d"], icon_path
+      end
+    end
   end
 
   def assert_below_md_icon_only_action(selector, label:)
