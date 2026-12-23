@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.7.7] - 2026-12-24
 
 ### Changed
 - Dummy and development lockfiles pin FlatPack `v0.5.38`.
@@ -290,7 +290,8 @@ New addons copied from this template are born on Recording Studio 4.x.
 - Comprehensive README and documentation
 - Basic test suite with Minitest
 
-[Unreleased]: https://github.com/bowerbird-app/recording_studio_shareable/compare/v0.7.6...HEAD
+[Unreleased]: https://github.com/bowerbird-app/recording_studio_shareable/compare/v0.7.7...HEAD
+[0.7.7]: https://github.com/bowerbird-app/recording_studio_shareable/compare/v0.7.6...v0.7.7
 [0.7.6]: https://github.com/bowerbird-app/recording_studio_shareable/compare/v0.7.5...v0.7.6
 [0.7.5]: https://github.com/bowerbird-app/recording_studio_shareable/compare/v0.7.4...v0.7.5
 [0.7.4]: https://github.com/bowerbird-app/recording_studio_shareable/compare/v0.7.3...v0.7.4
