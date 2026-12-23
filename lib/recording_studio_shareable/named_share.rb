@@ -2,7 +2,7 @@
 
 module RecordingStudioShareable
   # One named way to share a recordable. Artwork is optional. A URL is optional
-  # when artwork is present.
+  # when artwork is present. `icon:` is any FlatPack icon name, including brand marks.
   class NamedShare
     DEFAULT_KEY = :link
     DEFAULT_FORMATS = %i[story portrait square landscape].freeze

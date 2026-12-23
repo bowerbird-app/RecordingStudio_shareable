@@ -5,6 +5,7 @@ module RecordingStudioShareable
     # Full-width secondary buttons. Copy link stays the primary action.
     class Component < ViewComponent::Base
       LABELS = { linkedin: "LinkedIn", x: "X", facebook: "Facebook", email: "Email" }.freeze
+      ICONS = { linkedin: "linkedin", x: "x", facebook: "facebook", email: "envelope" }.freeze
 
       def initialize(payload:)
         super()
@@ -36,6 +37,7 @@ module RecordingStudioShareable
       def button_options(name, url)
         {
           text: LABELS.fetch(name),
+          icon: ICONS.fetch(name),
           href: url,
           target: (name == :email ? nil : "_blank"),
           style: :secondary,

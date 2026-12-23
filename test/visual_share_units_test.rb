@@ -67,9 +67,11 @@ class VisualShareUnitsTest < Minitest::Test
   def test_named_share_defaults_and_overrides_the_icon
     default_share = RecordingStudioShareable::NamedShare.new(:card, label: "Card")
     custom_share = RecordingStudioShareable::NamedShare.new(:card, label: "Card", icon: "megaphone")
+    brand_share = RecordingStudioShareable::NamedShare.new(:card, label: "Card", icon: "instagram")
 
     assert_equal "share", default_share.icon
     assert_equal "megaphone", custom_share.icon
+    assert_equal "instagram", brand_share.icon
   end
 
   def test_share_token_round_trip_and_rejects_garbage

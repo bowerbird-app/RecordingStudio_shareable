@@ -57,13 +57,16 @@ class VisualShareTest < ActionDispatch::IntegrationTest
     assert_select "[aria-label='Download JPEG']"
     assert_select "[aria-label='Copy caption']"
     assert_select "[aria-label='Copy @bowerbirdstudio']"
-    assert_select "img[alt='Announcement Story image']"
-    assert_select "a.fp-button-current[aria-current='page'][aria-label='Announcement']"
+    assert_select "img[alt='Pinterest Story image']"
+    assert_select "a.fp-button-current[aria-current='page'][aria-label='Pinterest']"
     assert_select "a[data-fp-nav='replace']", minimum: 4
-    assert_select "a[aria-label='Article']"
-    assert_select "a[aria-label='Coverage']"
-    assert_select "[role='tooltip']", text: /Article/
-    assert_select "[role='tooltip']", text: /Announcement/
+    assert_select "a[aria-label='LinkedIn'] svg"
+    assert_select "a[aria-label='Instagram'] svg"
+    assert_select "a[aria-label='Pinterest'] svg"
+    assert_select "[role='tooltip']", text: /LinkedIn/
+    assert_select "[role='tooltip']", text: /Instagram/
+    assert_select "[role='tooltip']", text: /Pinterest/
+    assert_select "[data-flat-pack--tooltip-placement-value='bottom']", minimum: 3
     assert_select "a", text: /Story/
     assert_select "a", text: /Square/
     refute_select "div.inline-flex.shadow-sm"
@@ -77,7 +80,7 @@ class VisualShareTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "button[aria-label='Copy link']"
-    assert_select "[aria-label='Share on LinkedIn']"
+    assert_select "[aria-label='Share on LinkedIn'] svg"
     refute_select "[aria-label='Download JPEG']"
   end
 

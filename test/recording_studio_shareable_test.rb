@@ -64,7 +64,7 @@ class RecordingStudioShareableTest < Minitest::Test
     refute_includes gemfile, 'tag: "v0.5.0"'
     refute_includes gemfile, 'tag: "v0.6.0"'
     refute_includes gemfile, 'tag: "v0.5.1"'
-    assert_includes gemfile, 'github: "bowerbird-app/flatpack", tag: "v0.5.29"'
+    assert_includes gemfile, 'github: "bowerbird-app/flatpack", tag: "v0.5.30"'
     refute_includes gemfile, 'tag: "v0.1.378"'
     refute_includes gemfile, 'tag: "v0.1.376"'
     refute_includes gemfile, 'tag: "v0.1.329"'
@@ -87,7 +87,7 @@ class RecordingStudioShareableTest < Minitest::Test
 
     root_gemfile = File.read(File.expand_path("../Gemfile", __dir__))
     assert_includes root_gemfile, 'github: "bowerbird-app/RecordingStudio", tag: "v7.7.1"'
-    assert_includes root_gemfile, 'github: "bowerbird-app/flatpack", tag: "v0.5.29"'
+    assert_includes root_gemfile, 'github: "bowerbird-app/flatpack", tag: "v0.5.30"'
     assert_includes root_gemfile, 'gem "puma", "8.1.0"'
     refute_includes root_gemfile, 'tag: "v4.5.0"'
     refute_includes gemfile, 'tag: "v0.1.196"'
@@ -272,7 +272,7 @@ class RecordingStudioShareableTest < Minitest::Test
     assert_includes readme, "dummy GitHub tag `v7.7.1`"
     refute_includes readme, "dummy GitHub tag `v7.0.0`"
     refute_includes readme, "dummy GitHub tag `v4.5.0`"
-    assert_includes readme, "dummy GitHub tag `v0.5.29`"
+    assert_includes readme, "dummy GitHub tag `v0.5.30`"
     refute_includes readme, "dummy GitHub tag `v0.1.378`"
     refute_includes readme, "dummy GitHub tag `v0.1.376`"
     refute_includes readme, "dummy GitHub tag `v0.1.329`"

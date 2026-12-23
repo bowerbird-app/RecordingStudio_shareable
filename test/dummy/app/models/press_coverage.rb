@@ -5,14 +5,14 @@ class PressCoverage < ApplicationRecord
     default_share: :announcement,
     shares: {
       article: {
-        label: "Article",
-        icon: "newspaper",
+        label: "LinkedIn",
+        icon: "linkedin",
         url: ->(coverage) { "https://press.example/coverage/#{coverage.id}" },
         destinations: %i[copy linkedin x facebook email]
       },
       coverage: {
-        label: "Coverage",
-        icon: "photo",
+        label: "Instagram",
+        icon: "instagram",
         component: CoverageArtwork::Component,
         formats: %i[story portrait square landscape],
         caption: lambda { |coverage, context|
@@ -29,8 +29,8 @@ class PressCoverage < ApplicationRecord
         }
       },
       announcement: {
-        label: "Announcement",
-        icon: "megaphone",
+        label: "Pinterest",
+        icon: "pinterest",
         url: nil,
         component: CoverageArtwork::Component,
         formats: %i[story square],

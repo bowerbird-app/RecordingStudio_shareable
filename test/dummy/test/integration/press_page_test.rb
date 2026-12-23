@@ -43,7 +43,10 @@ class PressPageTest < ActionDispatch::IntegrationTest
     assert_select "[aria-label='Share on X'][href=?]", payload.destination_urls.fetch(:x), text: "X"
     assert_select "[aria-label='Share on Facebook'][href=?]", payload.destination_urls.fetch(:facebook), text: "Facebook"
     assert_select "[aria-label='Share by email'][href=?]", payload.destination_urls.fetch(:email), text: "Email"
-    assert_select "#share-page a svg", count: 0
+    assert_select "#share-page a[aria-label='Share on LinkedIn'] svg"
+    assert_select "#share-page a[aria-label='Share on X'] svg"
+    assert_select "#share-page a[aria-label='Share on Facebook'] svg"
+    assert_select "#share-page a[aria-label='Share by email'] svg"
     assert_select "[data-recording-studio-shareable--share-target='native'][hidden]"
     assert_select "[aria-label='Share']", text: "Share"
     assert_select "[aria-label='Share'] svg", count: 0
