@@ -28,6 +28,7 @@ module RecordingStudioShareable
     def browser_options(width, height)
       options = {
         timeout: @timeout,
+        process_timeout: [@timeout, 30].max,
         headless: true,
         window_size: [width, height],
         browser_options: { "no-sandbox": nil, "disable-gpu": nil }

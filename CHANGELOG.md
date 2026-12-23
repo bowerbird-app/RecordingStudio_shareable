@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Dummy lockfile pins Brakeman `8.1.1`, Puma `8.2.0`, Rack `3.2.9`, and the related Kamal/net-ssh updates. Dummy Puma is `>= 8.1.2`. Development Ruby is `3.3.14`.
 - Dummy and development lockfiles pin FlatPack `v0.5.29`. Dummy importmap pins FlatPack `focus_trap`, `click_outside`, `positioning`, `remote_query`, and `reorder_items`, and drops the removed `flat_pack/heroicons` pin.
+- Ferrum waits up to 30 seconds for Chromium to start, instead of Ferrum's 10 second default.
 
 ### Upgrade notes
 - Existing `Shareable.to(public_url:)`, `SharePayload`, `shareable_head_tags`, and `ShareButton::Component` stay compatible.

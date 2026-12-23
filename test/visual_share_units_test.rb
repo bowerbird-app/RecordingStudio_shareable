@@ -36,6 +36,7 @@ class VisualShareUnitsTest < Minitest::Test
 
   def setup
     snapshot_shareable_state!
+    RecordingStudioShareable.configuration.image_renderer = :fake
     @coverage = Coverage.new
     Coverage.include(
       RecordingStudio::Capabilities::Shareable.to(
@@ -165,22 +166,25 @@ class VisualShareUnitsTest < Minitest::Test
   end
 
   def test_image_cache_reuses_bytes_for_the_same_session
+    RecordingStudioShareable.configuration.browser_path = "/no/such/chrome"
     session = RecordingStudioShareable::ShareSession.for(@coverage, format: :story)
     store = {}
     cache = Object.new
     cache.define_singleton_method(:fetch) do |key, **_options, &block|
       store[key] ||= block.call
     end
+    renderer = RecordingStudioShareable::ImageRenderer.new
     Rails.stub(:cache, cache) do
-      first = RecordingStudioShareable::ImageCache.fetch(session, html: "<p>card</p>")
-      second = RecordingStudioShareable::ImageCache.fetch(session, html: "<p>card</p>")
+      first = RecordingStudioShareable::ImageCache.fetch(session, html: "<p>card</p>", renderer: renderer)
+      second = RecordingStudioShareable::ImageCache.fetch(session, html: "<p>card</p>", renderer: renderer)
 
       assert_equal first, second
       assert_equal 1, store.size
+      assert_equal({ width: 1080, height: 1920 }, RecordingStudioShareable::JpegInfo.dimensions(first))
 
       @coverage.updated_at = Time.utc(2026, 12, 3)
       changed = RecordingStudioShareable::ShareSession.for(@coverage, format: :story)
-      RecordingStudioShareable::ImageCache.fetch(changed, html: "<p>card</p>")
+      RecordingStudioShareable::ImageCache.fetch(changed, html: "<p>card</p>", renderer: renderer)
       assert_equal 2, store.size
     end
   end
@@ -235,6 +239,13 @@ class VisualShareUnitsTest < Minitest::Test
     assert_equal "This share is no longer available.", session.unavailable_reason
   end
 
+  def test_ferrum_renderer_gives_chromium_time_to_start
+    options = RecordingStudioShareable::FerrumRenderer.new(timeout: 15).send(:browser_options, 1200, 630)
+
+    assert_equal 30, options[:process_timeout]
+    assert_equal 15, options[:timeout]
+  end
+
   def test_ferrum_renderer_blocks_file_urls
     renderer = RecordingStudioShareable::FerrumRenderer.new
 
@@ -243,8 +254,35 @@ class VisualShareUnitsTest < Minitest::Test
     assert renderer.send(:blocked?, "http://[bad")
   end
 
+  def test_ferrum_renderer_captures_a_jpeg_when_chromium_is_available
+    skip "Chromium is not available" unless chromium_available?
+
+    format = RecordingStudioShareable::Format.fetch(:landscape)
+    html = RecordingStudioShareable::ArtworkDocument.wrap("<p>card</p>", format: format)
+    bytes = RecordingStudioShareable::FerrumRenderer.new.render(
+      html: html,
+      width: format.width,
+      height: format.height,
+      quality: 85
+    )
+
+    assert bytes.start_with?("\xFF\xD8".b)
+    assert_equal({ width: 1200, height: 630 }, RecordingStudioShareable::JpegInfo.dimensions(bytes))
+  end
+
+  def test_image_renderer_uses_ferrum_when_configured
+    skip "Chromium is not available" unless chromium_available?
+
+    RecordingStudioShareable.configuration.image_renderer = :ferrum
+    format = RecordingStudioShareable::Format.fetch(:square)
+    bytes = RecordingStudioShareable::ImageRenderer.render(html: "<p>card</p>", format: format)
+
+    assert_equal({ width: 1080, height: 1080 }, RecordingStudioShareable::JpegInfo.dimensions(bytes))
+  end
+
   def test_image_renderer_raises_when_busy
     original_slots = RecordingStudioShareable.configuration.renderer_concurrency
+    original_renderer = RecordingStudioShareable.configuration.image_renderer
     RecordingStudioShareable.configuration.renderer_concurrency = 1
     semaphore = RecordingStudioShareable::ImageRenderer.semaphore_for(1)
     semaphore.try_acquire
@@ -260,7 +298,7 @@ class VisualShareUnitsTest < Minitest::Test
   ensure
     semaphore.release
     RecordingStudioShareable.configuration.renderer_concurrency = original_slots
-    RecordingStudioShareable.configuration.image_renderer = nil
+    RecordingStudioShareable.configuration.image_renderer = original_renderer
   end
 
   def test_format_helpers
@@ -272,6 +310,13 @@ class VisualShareUnitsTest < Minitest::Test
   end
 
   private
+
+  def chromium_available?
+    path = RecordingStudioShareable.configuration.browser_path
+    File.executable?(path.to_s) || system("which google-chrome >/dev/null 2>&1") ||
+      system("which google-chrome-stable >/dev/null 2>&1") ||
+      system("which chromium >/dev/null 2>&1")
+  end
 
   def stub_recordable_types(types)
     configuration = RecordingStudio.configuration

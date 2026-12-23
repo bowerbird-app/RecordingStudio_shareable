@@ -186,7 +186,7 @@ RecordingStudioShareable.configure do |config|
 end
 ```
 
-Shareable renders the artwork HTML at the preset viewport, waits for fonts and images, writes a JPEG, and caches it in `Rails.cache`. There are no Shareable tables and no background jobs.
+Shareable renders the artwork HTML at the preset viewport, waits for fonts and images, writes a JPEG, and caches it in `Rails.cache`. Chromium has up to 30 seconds to start. There are no Shareable tables and no background jobs.
 
 ## Not built yet
 
