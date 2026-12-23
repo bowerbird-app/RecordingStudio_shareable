@@ -2,21 +2,15 @@
 
 module RecordingStudioShareable
   module VisualShare
-    # Share and format switchers as wrapping rows of FlatPack icon buttons.
+    # Share switcher is icon-only with tooltips. Format switcher keeps labels.
     module Switchers
       private
 
       def share_switcher
         return unless @session.switchable_shares?
 
-        button_row(@session.eligible_shares) do |share|
-          switcher_button(
-            text: share.label,
-            icon: share.icon,
-            selected: share.key == @session.share_key,
-            share: share.key,
-            format: @session.format.key
-          )
+        content_tag(:div, class: "flex flex-wrap gap-2") do
+          safe_join(@session.eligible_shares.map { |share| share_switcher_control(share) })
         end
       end
 
@@ -32,6 +26,23 @@ module RecordingStudioShareable
             format: format.key
           )
         end
+      end
+
+      def share_switcher_control(share)
+        selected = share.key == @session.share_key
+        render FlatPack::Tooltip::Component.new(text: share.label, placement: :right) do
+          render FlatPack::Button::Component.new(**share_switcher_button(share, selected))
+        end
+      end
+
+      def share_switcher_button(share, selected)
+        switcher_button(
+          text: share.label,
+          icon: share.icon,
+          selected: selected,
+          share: share.key,
+          format: @session.format.key
+        ).merge(icon_only: true, aria: { label: share.label })
       end
 
       def button_row(items, &)

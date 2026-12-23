@@ -12,4 +12,8 @@ pin_all_from FlatPack::Engine.root.join("app/javascript/flat_pack/tiptap"), unde
 pin "flat_pack/local_time", to: "flat_pack/local_time.js", preload: false
 pin "flat_pack/copy", to: "flat_pack/copy.js", preload: false
 pin "flat_pack/clipboard", to: "flat_pack/clipboard.js", preload: false
-pin "flat_pack/heroicons", to: "flat_pack/heroicons.js", preload: false
+pin "flat_pack/focus_trap", to: "flat_pack/focus_trap.js", preload: false
+pin "flat_pack/click_outside", to: "flat_pack/click_outside.js", preload: false
+pin "flat_pack/positioning", to: "flat_pack/positioning.js", preload: false
+pin "flat_pack/remote_query", to: "flat_pack/remote_query.js", preload: false
+pin "flat_pack/reorder_items", to: "flat_pack/reorder_items.js", preload: false
