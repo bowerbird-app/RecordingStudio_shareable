@@ -77,7 +77,7 @@ module RecordingStudioShareable
       end
 
       def aside_actions
-        content_tag(:div, class: "mt-auto grid grid-cols-1 gap-2 sm:grid-cols-2") do
+        content_tag(:div, class: "mt-auto flex flex-wrap items-center justify-center gap-2") do
           safe_join([download_action, copy_image_action])
         end
       end
@@ -88,7 +88,6 @@ module RecordingStudioShareable
           icon: "arrow-down-tray",
           style: :primary,
           size: :md,
-          class: "w-full",
           href: helpers.shareable_image_path(@session, download: true),
           aria: { label: "Download image" }
         )
@@ -100,7 +99,6 @@ module RecordingStudioShareable
           icon: "clipboard-document",
           style: :secondary,
           size: :md,
-          class: "w-full",
           aria: { label: "Copy image" },
           data: { action: "click->recording-studio-shareable--share#copyImage" }
         )

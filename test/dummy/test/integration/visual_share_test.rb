@@ -67,6 +67,10 @@ class VisualShareTest < ActionDispatch::IntegrationTest
     refute_select ".flat-pack-modal__aside", text: /1080 × 1920/
     assert_select ".flat-pack-modal__aside [aria-label='Download image']"
     assert_select ".flat-pack-modal__aside [aria-label='Copy image']"
+    refute_select ".flat-pack-modal__aside [aria-label='Download image'].w-full"
+    refute_select ".flat-pack-modal__aside [aria-label='Copy image'].w-full"
+    assert_select ".flat-pack-modal__aside .justify-center [aria-label='Download image']"
+    assert_select ".flat-pack-modal__aside .justify-center [aria-label='Copy image']"
     assert_select ".flat-pack-modal__aside [aria-pressed='true']", text: /Story/
     assert_select ".flat-pack-modal__body [aria-label='Download image']", count: 0
     assert_select "a.fp-button-current[aria-current='page'][aria-label='Pinterest']"
