@@ -2,7 +2,7 @@ import { Controller } from "@hotwired/stimulus"
 
 // Device share, lazy-sheet loading, JPEG preview states, and focus restore.
 export default class extends Controller {
-  static targets = ["native", "preview", "previewImage", "previewStatus", "previewRetry"]
+  static targets = ["native", "preview", "previewImage", "previewStatus", "previewRetry", "caption", "compose"]
   static values = { url: String, title: String, text: String, imageUrl: String, filename: String }
 
   connect() {
@@ -16,6 +16,8 @@ export default class extends Controller {
     }
     this.revealNativeShare()
     this.syncPreviewIfReady()
+    this.syncCompose()
+    this.revealCurrentShare()
   }
 
   disconnect() {
@@ -108,6 +110,8 @@ export default class extends Controller {
       )
       share?.revealNativeShare()
       share?.syncPreviewIfReady()
+      share?.syncCompose()
+      share?.revealCurrentShare()
     })
   }
 
@@ -141,6 +145,51 @@ export default class extends Controller {
 
   restoreFocus() {
     if (this.opener && typeof this.opener.focus === "function") this.opener.focus()
+  }
+
+  revealCurrentShare() {
+    const current = this.element.querySelector("[data-controller~='flat-pack--overflow-row'] [aria-current='page']")
+    current?.scrollIntoView({ inline: "nearest", block: "nearest" })
+  }
+
+  syncCompose() {
+    if (!this.hasComposeTarget) return
+
+    const caption = this.hasCaptionTarget ? this.captionTarget.value.trim() : this.textValue.trim()
+    const href = this.composeHref(this.composeTarget.dataset.composeNetwork, this.composeTarget.dataset.composeUrl, caption)
+    if (href) this.composeTarget.setAttribute("href", href)
+  }
+
+  composeHref(network, url, caption) {
+    if (network === "x") return this.xHref(url, caption)
+    if (network === "pinterest") return this.pinterestHref(url, caption)
+    if (network === "email") return this.emailHref(url, caption)
+    return null
+  }
+
+  xHref(url, caption) {
+    const params = new URLSearchParams()
+    if (caption) params.set("text", caption)
+    if (url) params.set("url", url)
+    const query = params.toString()
+    return query ? `https://x.com/intent/tweet?${query}` : null
+  }
+
+  pinterestHref(url, caption) {
+    if (!url) return null
+
+    const params = new URLSearchParams({ url })
+    if (caption) params.set("description", caption)
+    return `https://pinterest.com/pin/create/button/?${params}`
+  }
+
+  emailHref(url, caption) {
+    const subject = caption || url
+    if (!subject) return null
+
+    const body = [caption, url].filter(Boolean).filter((part, index, parts) => parts.indexOf(part) === index).join("\n")
+    const params = new URLSearchParams({ subject, body })
+    return `mailto:?${params}`
   }
 
   revealNativeShare() {

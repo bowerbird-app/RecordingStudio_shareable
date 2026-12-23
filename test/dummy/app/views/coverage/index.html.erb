@@ -14,7 +14,7 @@
        content_tag(:div, id: "share-row-#{row.key}") do
          share_button(
            row.coverage,
-           shares: [:article, :coverage, :announcement],
+           shares: [:article, :coverage, :x, :facebook, :announcement],
            context: { press_kit: row.press_kit }
          )
        end

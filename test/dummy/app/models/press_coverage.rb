@@ -28,6 +28,22 @@ class PressCoverage < ApplicationRecord
           ]
         }
       },
+      x: {
+        label: "X",
+        icon: "x",
+        url: ->(coverage) { "https://press.example/coverage/#{coverage.id}" },
+        component: CoverageArtwork::Component,
+        formats: %i[story square],
+        caption: ->(coverage, _context) { coverage.title }
+      },
+      facebook: {
+        label: "Facebook",
+        icon: "facebook",
+        url: ->(coverage) { "https://press.example/coverage/#{coverage.id}" },
+        component: CoverageArtwork::Component,
+        formats: %i[story square],
+        caption: ->(coverage, _context) { coverage.title }
+      },
       announcement: {
         label: "Pinterest",
         icon: "pinterest",

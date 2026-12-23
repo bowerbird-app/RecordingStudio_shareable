@@ -51,6 +51,12 @@ module RecordingStudioShareable
     def destination_urls = payload.destination_urls
     def share_key = current_named_share&.key
     def share_label = current_named_share&.label
+    def share_icon = current_named_share&.icon
+
+    def compose_intent
+      ComposeIntent.for(share_key: share_key, icon: share_icon, url: url, caption: caption)
+    end
+
     def format = current_format
     def context = resolved_context
     def recordable = recording? ? subject.recordable : subject

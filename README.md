@@ -111,11 +111,11 @@ The gem renders the sheet with FlatPack primitives so it can move to FlatPack's 
 
 A share with no artwork component keeps this simple sheet: preview, Copy link, LinkedIn, X, Facebook, and Email.
 
-The dummy app opts `Page` into Shareable and Publishable. Sign in and open `/press` for the public page. `shareable_head_tags` defer to Publishable there. `/pages` is an admin list of a published page, a draft, and a scheduled page, each with the share button in `:disable` mode. `/coverage` is the visual share demo. Its named shares use the FlatPack `linkedin`, `instagram`, and `pinterest` marks. `Folder` stays unshared.
+The dummy app opts `Page` into Shareable and Publishable. Sign in and open `/press` for the public page. `shareable_head_tags` defer to Publishable there. `/pages` is an admin list of a published page, a draft, and a scheduled page, each with the share button in `:disable` mode. `/coverage` is the visual share demo. Its named shares use the FlatPack `linkedin`, `instagram`, `x`, `facebook`, and `pinterest` marks. `Folder` stays unshared.
 
 ## Named shares and JPEG export
 
-A recordable can declare more than one named share. Each share has a label, optional FlatPack icon name, optional URL, optional artwork ViewComponent, format list, caption, and handles. `icon:` accepts any FlatPack icon, including brand marks such as `linkedin`, `instagram`, `pinterest`, and `x`. The visual sheet shows named shares as FlatPack buttons with the share icon and label. Formats use FlatPack SegmentedButtons at the top of the left aside. A share with no `icon:` uses `share`.
+A recordable can declare more than one named share. Each share has a label, optional FlatPack icon name, optional URL, optional artwork ViewComponent, format list, caption, and handles. `icon:` accepts any FlatPack icon, including brand marks such as `linkedin`, `instagram`, `pinterest`, and `x`. The visual sheet shows named shares as FlatPack buttons with the share icon and label in a FlatPack OverflowRow. Formats use FlatPack SegmentedButtons at the top of the left aside. A share with no `icon:` uses `share`.
 
 ```ruby
 include RecordingStudio::Capabilities::Shareable.to(
@@ -157,7 +157,7 @@ Mount the engine so the lazy sheet and JPEG endpoints can answer:
 mount RecordingStudioShareable::Engine, at: "/recording_studio_shareable"
 ```
 
-`share_button` opens one FlatPack modal. The sheet loads when Share is clicked. A visual share puts the format switcher, JPEG preview, Download image, and Copy image in the left modal aside. Download image and Copy image sit centered under the preview at their natural width. The right column shows an editable caption. Copy link and Copy caption sit in a right-justified row under the textarea. Copy link appears only when a public URL exists. Copy caption appears only when a caption exists. The visual sheet does not print the URL or handle copy buttons. A link-only share stays a single column.
+`share_button` opens one FlatPack modal. The sheet loads when Share is clicked. A visual share puts the format switcher, JPEG preview, Download image, and Copy image in the left modal aside. Download image and Copy image sit centered under the preview at their natural width. The right column shows an editable caption. Copy link, Copy caption, and one compose button sit in a right-justified row under the textarea. Copy link appears only when a public URL exists. Copy caption appears only when a caption exists. The compose button appears when the selected share maps to X, LinkedIn, Facebook, Pinterest, or email. LinkedIn, Facebook, and Pinterest need a public URL that already passed Shareable URL safety. X and email can use the caption, the public URL, or both. Instagram has no compose button. Editing the caption updates the X, Pinterest, and email compose links. The visual sheet does not print the URL or handle copy buttons. A link-only share stays a single column.
 
 ## Host enrichment
 

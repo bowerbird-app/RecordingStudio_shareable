@@ -8,7 +8,7 @@ module RecordingStudioShareable
       def share_switcher
         return unless @session.switchable_shares?
 
-        content_tag(:div, class: "flex flex-wrap gap-2") do
+        render FlatPack::OverflowRow::Component.new(gap: :sm) do
           safe_join(@session.eligible_shares.map { |share| share_switcher_control(share) })
         end
       end
@@ -53,6 +53,7 @@ module RecordingStudioShareable
         {
           text: share.label, icon: share.icon, style: selected ? :primary : :secondary,
           size: :md, current: selected, href: path,
+          class: "shrink-0 whitespace-nowrap",
           aria: { label: share.label }, data: { shareable_sheet_url: path }
         }
       end

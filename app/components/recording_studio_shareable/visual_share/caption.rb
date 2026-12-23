@@ -24,17 +24,22 @@ module RecordingStudioShareable
       def caption_field
         return if @session.caption.blank?
 
-        render FlatPack::TextArea::Component.new(
-          name: "caption",
-          id: CAPTION_FIELD_ID,
-          value: @session.caption,
-          rows: 4,
-          aria: { label: "Caption" }
-        )
+        render FlatPack::TextArea::Component.new(**caption_field_options)
+      end
+
+      def caption_field_options
+        {
+          name: "caption", id: CAPTION_FIELD_ID, value: @session.caption, rows: 4,
+          aria: { label: "Caption" },
+          data: {
+            recording_studio_shareable__share_target: "caption",
+            action: "input->recording-studio-shareable--share#syncCompose"
+          }
+        }
       end
 
       def copy_actions
-        buttons = [copy_url_button, copy_caption].compact
+        buttons = [copy_url_button, copy_caption, compose_button].compact
         return if buttons.empty?
 
         content_tag(:div, class: "flex flex-wrap items-center justify-end gap-2") do
@@ -63,6 +68,32 @@ module RecordingStudioShareable
           size: :md,
           class: "shrink-0 whitespace-nowrap"
         )
+      end
+
+      def compose_button
+        intent = @session.compose_intent
+        return unless intent
+
+        render FlatPack::Button::Component.new(**compose_button_options(intent))
+      end
+
+      def compose_button_options(intent)
+        options = compose_button_attributes(intent)
+        options[:target] = "_blank" if intent.external?
+        options
+      end
+
+      def compose_button_attributes(intent)
+        {
+          text: intent.label, icon: intent.icon, href: intent.href,
+          style: :primary, size: :md, class: "shrink-0 whitespace-nowrap",
+          aria: { label: intent.label },
+          data: {
+            recording_studio_shareable__share_target: "compose",
+            compose_network: intent.network,
+            compose_url: @session.url.to_s
+          }
+        }
       end
     end
   end

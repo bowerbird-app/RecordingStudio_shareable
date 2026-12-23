@@ -16,15 +16,16 @@ This branch ships as `0.7.2`.
 - Named shares accept an optional `icon:` FlatPack icon name, including brand marks. Visual share and format switchers are FlatPack icon buttons.
 - The visual share switcher is a FlatPack button row with each named share's icon and label. Format buttons keep the icon and label.
 - Simple share destinations show FlatPack brand icons for LinkedIn, X, and Facebook, and the `envelope` icon for Email.
+- The visual share switcher uses FlatPack OverflowRow. The selected share can show one compose button for X, LinkedIn, Facebook, Pinterest, or email.
 
 ### Changed
 - Dummy lockfile pins Brakeman `8.1.1`, Puma `8.2.0`, Rack `3.2.9`, and the related Kamal/net-ssh updates. Dummy Puma is `>= 8.1.2`. Development Ruby is `3.3.14`.
 - Dummy and development lockfiles pin FlatPack `v0.5.34`. Dummy importmap pins FlatPack `focus_trap`, `click_outside`, `positioning`, `remote_query`, and `reorder_items`, and drops the removed `flat_pack/heroicons` pin.
 - Visual share sheets use the FlatPack modal aside. Link-only sheets stay single-column.
-- The visual aside holds the format switcher, JPEG preview, Download image, and Copy image. Download image and Copy image sit centered under the preview at their natural width. The right column shows an editable caption. Copy link and Copy caption sit in a right-justified row under the textarea. Copy caption copies the current textarea value. The visual sheet does not print the URL or handle copy buttons.
+- The visual aside holds the format switcher, JPEG preview, Download image, and Copy image. Download image and Copy image sit centered under the preview at their natural width. The right column shows an editable caption. Copy link, Copy caption, and one compose button sit in a right-justified row under the textarea. Copy caption copies the current textarea value. The visual sheet does not print the URL or handle copy buttons.
 - Visual share modal buttons use FlatPack `size: :md`, including the named-share switcher, format switcher, and copy buttons.
 - Dummy announcement coverage has a public URL so the visual sheet can show Copy link. Instagram coverage still has no URL.
-- Dummy coverage shares use the `linkedin`, `instagram`, and `pinterest` marks so the visual sheet can show FlatPack brand icons.
+- Dummy coverage shares use the `linkedin`, `instagram`, `x`, `facebook`, and `pinterest` marks so the visual sheet can show FlatPack brand icons and compose buttons.
 - Ferrum waits up to 30 seconds for Chromium to start, instead of Ferrum's 10 second default.
 
 ### Upgrade notes
