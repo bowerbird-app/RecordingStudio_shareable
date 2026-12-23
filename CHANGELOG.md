@@ -7,10 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-This branch ships as `0.7.2`.
-
 ### Added
 - Visual share previews show a FlatPack skeleton shimmer sized to the selected format while the JPEG loads.
+
+### Changed
+- The visual share preview keeps the image hidden until it loads. A failed JPEG shows "This image could not be loaded." and Try again, without the loading shimmer.
+
+### Upgrade notes
+- Hosts that render visual shares should rebuild the stylesheet so the FlatPack skeleton shimmer utilities and the preview max-height tokens apply. FlatPack `v0.5.34` already ships the skeleton tokens and `fp-skeleton-shimmer` animation.
+
+## [0.7.2] - 2026-12-23
+
+### Added
 - Named shares, optional artwork ViewComponents, and JPEG export at the story, portrait, square, and landscape presets.
 - `share_button` helper with one lazy FlatPack modal. Link-only shares keep the original sheet. Visual shares put the JPEG preview in the left modal aside.
 - Optional Ferrum renderer and `Rails.cache` for on-demand JPEGs. No migrations.
@@ -20,7 +28,6 @@ This branch ships as `0.7.2`.
 - The visual share switcher uses FlatPack OverflowRow. The selected share can show one compose button for X, LinkedIn, Facebook, Pinterest, or email.
 
 ### Changed
-- The visual share preview keeps the image hidden until it loads. A failed JPEG shows "This image could not be loaded." and Try again, without the loading shimmer.
 - Dummy lockfile pins Brakeman `8.1.1`, Puma `8.2.0`, Rack `3.2.9`, and the related Kamal/net-ssh updates. Dummy Puma is `>= 8.1.2`. Development Ruby is `3.3.14`.
 - Dummy and development lockfiles pin FlatPack `v0.5.34`. Dummy importmap pins FlatPack `focus_trap`, `click_outside`, `positioning`, `remote_query`, and `reorder_items`, and drops the removed `flat_pack/heroicons` pin.
 - Visual share sheets use the FlatPack modal aside. Link-only sheets stay single-column.
@@ -35,7 +42,6 @@ This branch ships as `0.7.2`.
 - Hosts that want JPEG export add `gem "ferrum"` and install Chromium. Link-only hosts do not.
 - Mount the engine if you use `share_button`, because the lazy sheet and JPEG endpoints live on engine routes.
 - Hosts on FlatPack `v0.5.34` need the current FlatPack importmap pins, including `flat_pack/focus_trap` and `flat_pack/click_outside` for the share modal. Rebuild the host stylesheet so the modal aside tokens apply.
-- Hosts that render visual shares should rebuild the stylesheet so the FlatPack skeleton shimmer utilities and the preview max-height tokens apply. FlatPack `v0.5.34` already ships the skeleton tokens and `fp-skeleton-shimmer` animation.
 - `share_button` no longer uses a navigable modal frame. The sheet response is a full modal.
 - Named share `icon:` values can be Heroicons or FlatPack brand marks. No migration.
 
