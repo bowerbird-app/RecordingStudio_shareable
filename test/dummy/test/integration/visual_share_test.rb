@@ -66,7 +66,8 @@ class VisualShareTest < ActionDispatch::IntegrationTest
     assert_select "[aria-label='Download image']"
     assert_select "[aria-label='Copy image']"
     assert_select "[aria-label='Copy caption']"
-    assert_select "[aria-label='Copy link']"
+    assert_select ".fp-modal__header-actions [aria-label='Copy link']"
+    refute_select ".flat-pack-modal__body [aria-label='Copy link']"
     refute_select "[aria-label='Copy @bowerbirdstudio']"
     refute_select ".flat-pack-modal__body p", text: /press\.example/
     assert_select ".fp-modal--split[data-aside-position='right'][data-aside-width='half']"
@@ -104,7 +105,6 @@ class VisualShareTest < ActionDispatch::IntegrationTest
     assert_select ".flat-pack-modal__body [aria-label='Copy image']", count: 0
     assert_select ".flat-pack-modal__body [data-controller='flat-pack--toasts-region']"
     assert_select ".flat-pack-modal__body textarea#shareable-caption"
-    assert_select ".flat-pack-modal__body [aria-label='Copy link']"
     assert_select ".flat-pack-modal__body [aria-label='Copy caption']"
     assert_select ".flat-pack-modal__body [aria-label='Pin on Pinterest']"
     assert_select "a.fp-button-current[aria-current='page'][aria-label='Pinterest']"
@@ -123,7 +123,10 @@ class VisualShareTest < ActionDispatch::IntegrationTest
     assert_select "[aria-label='Pin on Pinterest'][target='_blank'][rel='noopener noreferrer']"
     assert_select "[aria-label='Pin on Pinterest'].fp-control-size-md"
     assert_select "[aria-label='Copy caption'].fp-control-size-md"
-    assert_select "[aria-label='Copy link'].fp-control-size-md"
+    assert_select ".fp-modal__header-actions [aria-label='Copy link'][data-fp-style='ghost'].fp-control-size-md"
+    assert_select ".fp-modal__header-actions .fp-button-group--outlined"
+    assert_select ".fp-modal__header-actions .fp-button-group-menu[data-collapse-at='768']"
+    assert_select ".fp-modal__header-actions .fp-button-group-menu__panel button.fp-menu-row.fp-copy-button[aria-label='Copy link']"
     refute_select ".fp-control-size-sm"
     refute_select "[role='tooltip']"
     refute_select "[data-flat-pack--tooltip-placement-value]"
@@ -133,10 +136,13 @@ class VisualShareTest < ActionDispatch::IntegrationTest
     assert_select "textarea#shareable-caption[name='caption']", text: session.caption
     refute_select "textarea#shareable-caption[readonly]"
     assert_select "[data-flat-pack--clipboard-target-value='shareable-caption'] [aria-label='Copy caption']"
-    assert_select "[aria-label='Copy link']"
-    assert_operator response.body.index('aria-label="Copy link"'), :<, response.body.rindex('aria-label="Copy caption"')
+    assert_select "[aria-label='Copy link']", count: 2
+    labelledby = css_select("[role='dialog']").first["aria-labelledby"]
+    assert_equal "shareable-sheet-title", labelledby
+    assert_equal "Share", css_select("##{labelledby}").first.text.strip
+    assert_operator response.body.index('aria-label="Copy link"'), :<, response.body.index('id="shareable-caption"')
     assert_operator response.body.index('aria-label="Copy caption"'), :<, response.body.index('aria-label="Pin on Pinterest"')
-    assert_operator response.body.index('id="shareable-caption"'), :<, response.body.index('aria-label="Copy link"')
+    refute_select ".flat-pack-modal__body [aria-label='Copy link']"
     refute_select "p", text: "Share directly"
     refute_select "[aria-label='Share on LinkedIn']"
     refute_select "[aria-label='Share on X']"
@@ -168,6 +174,7 @@ class VisualShareTest < ActionDispatch::IntegrationTest
     refute_select "p", text: "Share directly"
     refute_select "[aria-label='Share on LinkedIn']"
     refute_select "[aria-label='Copy link']"
+    refute_select ".fp-modal__header-actions"
     refute_select "[aria-label='Copy @bowerbirdstudio']"
     refute_select "[aria-label='Copy @nightowlpress']"
     refute_select "[aria-label='Post on X']"
@@ -189,7 +196,8 @@ class VisualShareTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "a.fp-button-current[aria-current='page'][aria-label='X']"
-    assert_select "[aria-label='Copy link']"
+    assert_select ".fp-modal__header-actions [aria-label='Copy link']"
+    refute_select ".flat-pack-modal__body [aria-label='Copy link']"
     assert_select "[aria-label='Copy caption']"
     assert_select "[aria-label='Post on X'][target='_blank'][rel='noopener noreferrer']" do |buttons|
       href = buttons.first["href"]
@@ -269,6 +277,7 @@ class VisualShareTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "button[aria-label='Copy link']"
+    refute_select ".fp-modal__header-actions"
     assert_select "[aria-label='Share on LinkedIn'] svg"
     refute_select ".fp-modal--split"
     refute_select ".flat-pack-modal__aside"

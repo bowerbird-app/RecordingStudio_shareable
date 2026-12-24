@@ -5,13 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.7.10] - 2026-12-24
 
 ### Changed
-- The visual share modal uses FlatPack's right aside. The preview, format switcher, Download image, and Copy image stay in the tinted aside. Named shares, caption, Copy link, Copy caption, compose, and native share stay in the body under Share and Close. Below 768px the sheet stacks header, preview aside, controls body, then footer.
+- Dummy and development lockfiles pin FlatPack `v0.5.41`.
+- The visual share modal uses FlatPack's right aside. The preview, format switcher, Download image, and Copy image stay in the tinted aside. Named shares, caption, Copy caption, compose, and native share stay in the body under Share and Close. Below 768px the sheet stacks header, preview aside, controls body, then footer.
+- The visual share modal puts Copy link in the top bar beside Close when a public URL exists. Copy caption and the compose button stay under the caption. An artwork-only share shows no Copy link.
 
 ### Upgrade notes
-- The modal now sets `aside_position: :right`. Preview stays in `.flat-pack-modal__aside`. Controls stay in `.flat-pack-modal__body`. This gem still does not declare a `flat_pack` runtime dependency. No FlatPack pin change is required for this layout.
+- The modal now sets `aside_position: :right`. Preview stays in `.flat-pack-modal__aside`. Controls stay in `.flat-pack-modal__body`.
+- Hosts that render the visual share modal need FlatPack `v0.5.41` or newer. This gem still does not declare a `flat_pack` runtime dependency. Rebuild the stylesheet if the host Tailwind build does not already scan FlatPack modal header actions.
 
 ## [0.7.9] - 2026-12-24
 
@@ -321,7 +324,8 @@ New addons copied from this template are born on Recording Studio 4.x.
 - Comprehensive README and documentation
 - Basic test suite with Minitest
 
-[Unreleased]: https://github.com/bowerbird-app/recording_studio_shareable/compare/v0.7.9...HEAD
+[Unreleased]: https://github.com/bowerbird-app/recording_studio_shareable/compare/v0.7.10...HEAD
+[0.7.10]: https://github.com/bowerbird-app/recording_studio_shareable/compare/v0.7.9...v0.7.10
 [0.7.9]: https://github.com/bowerbird-app/recording_studio_shareable/compare/v0.7.8...v0.7.9
 [0.7.8]: https://github.com/bowerbird-app/recording_studio_shareable/compare/v0.7.7...v0.7.8
 [0.7.7]: https://github.com/bowerbird-app/recording_studio_shareable/compare/v0.7.6...v0.7.7

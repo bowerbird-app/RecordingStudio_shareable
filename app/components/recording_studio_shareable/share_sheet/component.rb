@@ -4,6 +4,8 @@ module RecordingStudioShareable
   module ShareSheet
     # Full modal for the lazy sheet. Visual shares split with a right aside.
     class Component < ViewComponent::Base
+      COPY_LINK_NAV_BUCKET = :share_modal
+
       def initialize(session:, modal_id:)
         super()
         @session = session
@@ -35,6 +37,7 @@ module RecordingStudioShareable
       end
 
       def visual_modal
+        register_copy_link
         modal = visual_shell
         modal.aside { render VisualShare::Component.new(session: @session, part: :aside) }
         modal.body { helpers.safe_join([render(VisualShare::Component.new(session: @session)), toast]) }
@@ -49,7 +52,22 @@ module RecordingStudioShareable
           scroll: :page,
           aside_position: :right,
           aside_width: :half,
+          page_nav: true, page_nav_from: COPY_LINK_NAV_BUCKET,
           data: visual_stimulus_data
+        )
+      end
+
+      def register_copy_link
+        return if @session.url.blank?
+
+        helpers.register_page_nav(
+          component: copy_link_button, role: :secondary, into: COPY_LINK_NAV_BUCKET
+        )
+      end
+
+      def copy_link_button
+        FlatPack::CopyButton::Component.new(
+          text: @session.url, label: "Copy link", style: :ghost, size: :md
         )
       end
 
