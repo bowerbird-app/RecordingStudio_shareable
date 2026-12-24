@@ -36,8 +36,8 @@ module RecordingStudioShareable
 
       def visual_modal
         modal = visual_shell
-        modal.body { helpers.safe_join([render(VisualShare::Component.new(session: @session, part: :aside)), toast]) }
-        modal.aside { render VisualShare::Component.new(session: @session) }
+        modal.aside { render VisualShare::Component.new(session: @session, part: :aside) }
+        modal.body { helpers.safe_join([render(VisualShare::Component.new(session: @session)), toast]) }
         render modal
       end
 

@@ -68,45 +68,45 @@ class VisualShareTest < ActionDispatch::IntegrationTest
     assert_select "[aria-label='Copy caption']"
     assert_select "[aria-label='Copy link']"
     refute_select "[aria-label='Copy @bowerbirdstudio']"
-    refute_select ".flat-pack-modal__aside p", text: /press\.example/
+    refute_select ".flat-pack-modal__body p", text: /press\.example/
     assert_select ".fp-modal--split[data-aside-position='right'][data-aside-width='half']"
-    refute_select ".flat-pack-modal__body img"
+    refute_select ".flat-pack-modal__aside img"
     assert_visual_preview_loading_state(format: :story)
-    assert_select ".flat-pack-modal__body button[aria-busy='true'][hidden]", minimum: 2
-    assert_select ".flat-pack-modal__body .fp-spinner", minimum: 2
-    refute_select ".flat-pack-modal__body", text: /1080 × 1920/
-    refute_select ".flat-pack-modal__body", text: "Preparing image…"
-    assert_select ".flat-pack-modal__body [aria-label='Download image'][data-turbo='false']"
-    assert_select ".flat-pack-modal__body [aria-label='Copy image']"
-    refute_select ".flat-pack-modal__body [aria-label='Download image'].w-full"
-    refute_select ".flat-pack-modal__body [aria-label='Copy image'].w-full"
-    assert_select ".flat-pack-modal__body .justify-center [aria-label='Download image']"
-    assert_select ".flat-pack-modal__body .justify-center [aria-label='Copy image']"
+    assert_select ".flat-pack-modal__aside button[aria-busy='true'][hidden]", minimum: 2
+    assert_select ".flat-pack-modal__aside .fp-spinner", minimum: 2
+    refute_select ".flat-pack-modal__aside", text: /1080 × 1920/
+    refute_select ".flat-pack-modal__aside", text: "Preparing image…"
+    assert_select ".flat-pack-modal__aside [aria-label='Download image'][data-turbo='false']"
+    assert_select ".flat-pack-modal__aside [aria-label='Copy image']"
+    refute_select ".flat-pack-modal__aside [aria-label='Download image'].w-full"
+    refute_select ".flat-pack-modal__aside [aria-label='Copy image'].w-full"
+    assert_select ".flat-pack-modal__aside .justify-center [aria-label='Download image']"
+    assert_select ".flat-pack-modal__aside .justify-center [aria-label='Copy image']"
     assert_below_md_icon_only_action(
-      ".flat-pack-modal__body [aria-label='Download image']",
+      ".flat-pack-modal__aside [aria-label='Download image']",
       label: "Download image"
     )
     assert_below_md_icon_only_action(
-      ".flat-pack-modal__body [aria-label='Copy image']",
+      ".flat-pack-modal__aside [aria-label='Copy image']",
       label: "Copy image"
     )
     assert_below_md_icon_only_action(
-      ".flat-pack-modal__body [data-recording-studio-shareable--share-target='downloadLoading']",
+      ".flat-pack-modal__aside [data-recording-studio-shareable--share-target='downloadLoading']",
       label: "Loading"
     )
     assert_below_md_icon_only_action(
-      ".flat-pack-modal__body [data-recording-studio-shareable--share-target='copyLoading']",
+      ".flat-pack-modal__aside [data-recording-studio-shareable--share-target='copyLoading']",
       label: "Loading"
     )
-    assert_select ".flat-pack-modal__body [aria-pressed='true'][aria-label='Story']"
+    assert_select ".flat-pack-modal__aside [aria-pressed='true'][aria-label='Story']"
     assert_icon_only_format_switcher(%i[story square])
-    assert_select ".flat-pack-modal__aside [aria-label='Download image']", count: 0
-    assert_select ".flat-pack-modal__aside [aria-label='Copy image']", count: 0
+    assert_select ".flat-pack-modal__body [aria-label='Download image']", count: 0
+    assert_select ".flat-pack-modal__body [aria-label='Copy image']", count: 0
     assert_select ".flat-pack-modal__body [data-controller='flat-pack--toasts-region']"
-    assert_select ".flat-pack-modal__aside textarea#shareable-caption"
-    assert_select ".flat-pack-modal__aside [aria-label='Copy link']"
-    assert_select ".flat-pack-modal__aside [aria-label='Copy caption']"
-    assert_select ".flat-pack-modal__aside [aria-label='Pin on Pinterest']"
+    assert_select ".flat-pack-modal__body textarea#shareable-caption"
+    assert_select ".flat-pack-modal__body [aria-label='Copy link']"
+    assert_select ".flat-pack-modal__body [aria-label='Copy caption']"
+    assert_select ".flat-pack-modal__body [aria-label='Pin on Pinterest']"
     assert_select "a.fp-button-current[aria-current='page'][aria-label='Pinterest']"
     assert_select "[data-controller='flat-pack--overflow-row']"
     assert_select "a[data-shareable-sheet-url]", minimum: 6
@@ -157,13 +157,13 @@ class VisualShareTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_nil session.url
     assert_select ".fp-modal--split[data-aside-position='right'][data-aside-width='half']"
-    assert_select ".flat-pack-modal__body [data-recording-studio-shareable--share-target='preview']"
-    assert_select ".flat-pack-modal__aside p", text: "Caption"
-    assert_select ".flat-pack-modal__aside textarea#shareable-caption[name='caption']", text: session.caption
-    assert_select ".flat-pack-modal__aside [aria-label='Copy caption'].fp-control-size-md"
-    refute_select ".flat-pack-modal__aside [aria-label='Copy link']"
-    refute_select ".flat-pack-modal__aside [aria-label='Post on X']"
-    refute_select ".flat-pack-modal__aside [aria-label='Pin on Pinterest']"
+    assert_select ".flat-pack-modal__aside [data-recording-studio-shareable--share-target='preview']"
+    assert_select ".flat-pack-modal__body p", text: "Caption"
+    assert_select ".flat-pack-modal__body textarea#shareable-caption[name='caption']", text: session.caption
+    assert_select ".flat-pack-modal__body [aria-label='Copy caption'].fp-control-size-md"
+    refute_select ".flat-pack-modal__body [aria-label='Copy link']"
+    refute_select ".flat-pack-modal__body [aria-label='Post on X']"
+    refute_select ".flat-pack-modal__body [aria-label='Pin on Pinterest']"
     assert_operator response.body.index('id="shareable-caption"'), :<, response.body.index('aria-label="Copy caption"')
     refute_select "p", text: "Share directly"
     refute_select "[aria-label='Share on LinkedIn']"
@@ -403,16 +403,16 @@ class VisualShareTest < ActionDispatch::IntegrationTest
   def assert_visual_preview_loading_state(format:, aspect_ratio: nil)
     preset = RecordingStudioShareable::Format.fetch(format)
     aspect_ratio ||= preset.aspect_ratio
-    preview = ".flat-pack-modal__body [data-recording-studio-shareable--share-target='preview']"
-    stage = ".flat-pack-modal__body [data-recording-studio-shareable--share-target='previewStage']"
-    frame = ".flat-pack-modal__body iframe[data-recording-studio-shareable--share-target='previewFrame']"
-    status = ".flat-pack-modal__body [data-recording-studio-shareable--share-target='previewStatus']"
-    retry_button = ".flat-pack-modal__body [data-recording-studio-shareable--share-target='previewRetry']"
+    preview = ".flat-pack-modal__aside [data-recording-studio-shareable--share-target='preview']"
+    stage = ".flat-pack-modal__aside [data-recording-studio-shareable--share-target='previewStage']"
+    frame = ".flat-pack-modal__aside iframe[data-recording-studio-shareable--share-target='previewFrame']"
+    status = ".flat-pack-modal__aside [data-recording-studio-shareable--share-target='previewStatus']"
+    retry_button = ".flat-pack-modal__aside [data-recording-studio-shareable--share-target='previewRetry']"
 
     assert_select "#{preview}[aria-busy='true']"
     refute_select "[data-recording-studio-shareable--share-target='previewSkeleton']"
     refute_select "[data-recording-studio-shareable--share-target='previewImage']"
-    refute_select ".flat-pack-modal__body img"
+    refute_select ".flat-pack-modal__aside img"
     assert_select stage
     assert_select stage do |nodes|
       class_list = nodes.first["class"].to_s.split
@@ -445,7 +445,7 @@ class VisualShareTest < ActionDispatch::IntegrationTest
     assert_select "#{status}[hidden]", text: "This image could not be loaded."
     assert_select "#{retry_button}[hidden]"
     assert_select "#{retry_button} button", text: "Try again"
-    refute_select ".flat-pack-modal__body", text: "Preparing image…"
+    refute_select ".flat-pack-modal__aside", text: "Preparing image…"
   end
 
   def assert_icon_only_share_switcher(color_marks)
@@ -469,7 +469,7 @@ class VisualShareTest < ActionDispatch::IntegrationTest
   def assert_icon_only_format_switcher(format_keys)
     format_keys.each do |key|
       format = RecordingStudioShareable::Format.fetch(key)
-      selector = ".flat-pack-modal__body a[aria-label='#{format.label}'][title='#{format.label}']"
+      selector = ".flat-pack-modal__aside a[aria-label='#{format.label}'][title='#{format.label}']"
 
       assert_select selector do |nodes|
         node = nodes.first
