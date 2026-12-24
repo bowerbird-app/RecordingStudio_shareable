@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+- Dummy and development lockfiles pin FlatPack `v0.5.39`.
+- The visual share named-share switcher is icon-only. Brand marks render as FlatPack color icons. Non-brand icons stay monochrome. Each button keeps the share name as `aria-label` and a native `title` tooltip.
+
+### Upgrade notes
+- Hosts that want color brand marks on the visual share switcher need FlatPack `v0.5.39` or newer. This gem still does not declare a `flat_pack` runtime dependency. FlatPack `v0.5.39` needs no Tailwind rebuild and no `flat_pack:install` rerun.
+
 ## [0.7.8] - 2026-12-24
 
 ### Changed

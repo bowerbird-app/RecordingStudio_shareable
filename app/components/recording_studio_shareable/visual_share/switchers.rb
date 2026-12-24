@@ -53,21 +53,38 @@ module RecordingStudioShareable
 
       def share_switcher_control(share)
         selected = share.key == @session.share_key
-        render FlatPack::Button::Component.new(**share_switcher_button(share, selected))
+        path = helpers.shareable_sheet_path(@session, share: share.key, format: @session.format.key)
+        button = FlatPack::Button::Component.new(**share_switcher_options(share, selected, path))
+        attach_color_brand_icon(button, share.icon)
+        render button
       end
 
-      def share_switcher_button(share, selected)
-        path = helpers.shareable_sheet_path(@session, share: share.key, format: @session.format.key)
-        share_switcher_options(share, selected, path)
+      def attach_color_brand_icon(button, icon)
+        return unless color_brand_icon?(icon)
+
+        button.with_leading { color_brand_icon(icon) }
+      end
+
+      def color_brand_icon(icon)
+        content_tag(:span, class: "inline-flex items-center justify-center") do
+          render FlatPack::Shared::IconComponent.new(name: icon, size: :md, color: true)
+        end
       end
 
       def share_switcher_options(share, selected, path)
-        {
-          text: share.label, icon: share.icon, style: selected ? :primary : :secondary,
+        options = {
+          text: share.label, icon_only: true, title: share.label,
+          style: selected ? :primary : :secondary,
           size: :md, current: selected, href: path,
           class: "shrink-0 whitespace-nowrap",
           aria: { label: share.label }, data: { shareable_sheet_url: path }
         }
+        options[:icon] = share.icon unless color_brand_icon?(share.icon)
+        options
+      end
+
+      def color_brand_icon?(name)
+        FlatPack::BrandIcons.color?(name)
       end
     end
   end
