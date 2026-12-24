@@ -42,9 +42,11 @@ class VisualSharePreviewBrowserTest < ActiveSupport::TestCase
     wait_until { preview_request_count >= 1 }
     wait_until { preview_frame_visible? }
 
-    iframe = @page.at_css("iframe[data-recording-studio-shareable--share-target='previewFrame']")
-    assert_equal "allow-scripts", iframe.attribute("sandbox")
-    refute_includes iframe.attribute("sandbox").to_s, "allow-same-origin"
+    sandbox = @page.evaluate(<<~JS)
+      return document.querySelector("iframe[data-recording-studio-shareable--share-target='previewFrame']")?.getAttribute("sandbox")
+    JS
+    assert_equal "allow-scripts", sandbox
+    refute_includes sandbox.to_s, "allow-same-origin"
     assert_nil @page.at_css("[data-recording-studio-shareable--share-target='previewImage']")
     assert_nil @page.at_css("[data-recording-studio-shareable--share-target='previewSkeleton']")
     assert_equal 1, preview_request_count
@@ -151,14 +153,18 @@ class VisualSharePreviewBrowserTest < ActiveSupport::TestCase
   end
 
   def preview_frame_visible?
-    frame = @page.at_css("iframe[data-recording-studio-shareable--share-target='previewFrame']")
-    frame && frame.attribute("hidden").nil?
+    @page.evaluate(<<~JS)
+      const frame = document.querySelector("iframe[data-recording-studio-shareable--share-target='previewFrame']")
+      return Boolean(frame && !frame.hidden)
+    JS
   end
 
   def preview_error_visible?
-    status = @page.at_css("[data-recording-studio-shareable--share-target='previewStatus']")
-    retry_button = @page.at_css("[data-recording-studio-shareable--share-target='previewRetry']")
-    status && retry_button && status.attribute("hidden").nil? && retry_button.attribute("hidden").nil?
+    @page.evaluate(<<~JS)
+      const status = document.querySelector("[data-recording-studio-shareable--share-target='previewStatus']")
+      const retry = document.querySelector("[data-recording-studio-shareable--share-target='previewRetry']")
+      return Boolean(status && retry && !status.hidden && !retry.hidden)
+    JS
   end
 
   def modal_open?
@@ -253,8 +259,12 @@ class VisualSharePreviewBrowserTest < ActiveSupport::TestCase
   def wait_until(timeout: 15)
     deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + timeout
     loop do
-      result = yield
-      return result if result
+      begin
+        result = yield
+        return result if result
+      rescue Ferrum::NodeNotFoundError
+        result = nil
+      end
       raise "timed out waiting for browser condition" if Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
 
       sleep 0.1
