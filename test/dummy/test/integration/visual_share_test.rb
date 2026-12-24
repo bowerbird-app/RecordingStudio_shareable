@@ -69,7 +69,7 @@ class VisualShareTest < ActionDispatch::IntegrationTest
     assert_select "[aria-label='Copy link']"
     refute_select "[aria-label='Copy @bowerbirdstudio']"
     refute_select ".flat-pack-modal__body p", text: /press\.example/
-    assert_select ".fp-modal--split[data-aside-position='left'][data-aside-width='half']"
+    assert_select ".fp-modal--split[data-aside-position='right'][data-aside-width='half']"
     refute_select ".flat-pack-modal__aside img"
     assert_visual_preview_loading_state(format: :story)
     assert_select ".flat-pack-modal__aside button[aria-busy='true'][hidden]", minimum: 2
@@ -101,6 +101,12 @@ class VisualShareTest < ActionDispatch::IntegrationTest
     assert_select ".flat-pack-modal__aside [aria-pressed='true'][aria-label='Story']"
     assert_icon_only_format_switcher(%i[story square])
     assert_select ".flat-pack-modal__body [aria-label='Download image']", count: 0
+    assert_select ".flat-pack-modal__body [aria-label='Copy image']", count: 0
+    assert_select ".flat-pack-modal__body [data-controller='flat-pack--toasts-region']"
+    assert_select ".flat-pack-modal__body textarea#shareable-caption"
+    assert_select ".flat-pack-modal__body [aria-label='Copy link']"
+    assert_select ".flat-pack-modal__body [aria-label='Copy caption']"
+    assert_select ".flat-pack-modal__body [aria-label='Pin on Pinterest']"
     assert_select "a.fp-button-current[aria-current='page'][aria-label='Pinterest']"
     assert_select "[data-controller='flat-pack--overflow-row']"
     assert_select "a[data-shareable-sheet-url]", minimum: 6
@@ -150,9 +156,14 @@ class VisualShareTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_nil session.url
-    assert_select "p", text: "Caption"
-    assert_select "textarea#shareable-caption[name='caption']", text: session.caption
-    assert_select "[aria-label='Copy caption'].fp-control-size-md"
+    assert_select ".fp-modal--split[data-aside-position='right'][data-aside-width='half']"
+    assert_select ".flat-pack-modal__aside [data-recording-studio-shareable--share-target='preview']"
+    assert_select ".flat-pack-modal__body p", text: "Caption"
+    assert_select ".flat-pack-modal__body textarea#shareable-caption[name='caption']", text: session.caption
+    assert_select ".flat-pack-modal__body [aria-label='Copy caption'].fp-control-size-md"
+    refute_select ".flat-pack-modal__body [aria-label='Copy link']"
+    refute_select ".flat-pack-modal__body [aria-label='Post on X']"
+    refute_select ".flat-pack-modal__body [aria-label='Pin on Pinterest']"
     assert_operator response.body.index('id="shareable-caption"'), :<, response.body.index('aria-label="Copy caption"')
     refute_select "p", text: "Share directly"
     refute_select "[aria-label='Share on LinkedIn']"
