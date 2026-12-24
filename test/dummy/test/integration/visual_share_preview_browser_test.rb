@@ -86,7 +86,29 @@ class VisualSharePreviewBrowserTest < ActiveSupport::TestCase
     assert copy_loading.at_css(".fp-spinner")
   end
 
+  test "clicking a social switcher button selects that share" do
+    sign_in
+    @page.go_to(app_url("/coverage"))
+    @page.at_css("[data-shareable-sheet-url]").click
+    wait_for("a[aria-label='Pinterest'][aria-current='page']")
+    wait_for("iframe[data-recording-studio-shareable--share-target='previewFrame']")
+
+    instagram = @page.at_css("a[aria-label='Instagram']")
+    assert instagram
+    instagram.click
+    wait_for("a[aria-label='Instagram'][aria-current='page']")
+    wait_until { preview_frame_visible? }
+
+    current = @page.at_css("a[aria-label='Instagram']")
+    assert_equal "page", current.attribute("aria-current")
+    pinterest = @page.at_css("a[aria-label='Pinterest']")
+    refute_equal "page", pinterest.attribute("aria-current")
+    assert_equal "Instagram", current.attribute("title")
+    refute_includes current.text.to_s, "Instagram"
+  end
+
   test "share click opens the modal skeleton before the sheet arrives" do
+
     sign_in
     @page.go_to(app_url("/coverage"))
     hold_sheet_fetch

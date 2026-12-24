@@ -107,21 +107,13 @@ class VisualShareTest < ActionDispatch::IntegrationTest
     assert_select "a[data-shareable-preview-width='1080'][data-shareable-preview-height='1920'][aria-label='Story']"
     assert_select "a[data-shareable-preview-width='1080'][data-shareable-preview-height='1080'][aria-label='Square']"
     refute_select "a[data-fp-nav='replace']"
-    assert_select "a[aria-label='LinkedIn']", text: /LinkedIn/
-    assert_select "a[aria-label='Instagram']", text: /Instagram/
-    assert_select "a[aria-label='X']", text: /X/
-    assert_select "a[aria-label='Facebook']", text: /Facebook/
-    assert_select "a[aria-label='Pinterest']", text: /Pinterest/
-    assert_select "a[aria-label='LinkedIn'].fp-control-size-md.shrink-0"
-    assert_select "a[aria-label='Instagram'].fp-control-size-md.shrink-0"
-    assert_select "a[aria-label='X'].fp-control-size-md.shrink-0"
-    assert_select "a[aria-label='Facebook'].fp-control-size-md.shrink-0"
-    assert_select "a[aria-label='Pinterest'].fp-control-size-md.shrink-0"
-    assert_select "a[aria-label='LinkedIn'] svg"
-    assert_select "a[aria-label='Instagram'] svg"
-    assert_select "a[aria-label='X'] svg"
-    assert_select "a[aria-label='Facebook'] svg"
-    assert_select "a[aria-label='Pinterest'] svg"
+    assert_icon_only_share_switcher(
+      "LinkedIn" => "#0A66C2",
+      "Instagram" => "linearGradient",
+      "X" => "currentColor",
+      "Facebook" => "#0866FF",
+      "Pinterest" => "#E60023"
+    )
     assert_select "[aria-label='Pin on Pinterest'][target='_blank'][rel='noopener noreferrer']"
     assert_select "[aria-label='Pin on Pinterest'].fp-control-size-md"
     assert_select "[aria-label='Copy caption'].fp-control-size-md"
@@ -196,6 +188,30 @@ class VisualShareTest < ActionDispatch::IntegrationTest
     end
     assert_select "textarea#shareable-caption[data-action*='syncCompose']"
     assert_operator response.body.index('aria-label="Copy caption"'), :<, response.body.index('aria-label="Post on X"')
+  end
+
+  test "clicking a named share switcher loads that share as current" do
+    session = RecordingStudioShareable::ShareSession.for(
+      @coverage,
+      share: :announcement,
+      format: :story,
+      context: { press_kit: @press_kit }
+    )
+
+    get recording_studio_shareable.sheet_path(token: session.token)
+
+    assert_response :success
+    instagram = css_select("a[aria-label='Instagram'][data-shareable-sheet-url]").first
+    assert instagram
+    refute_equal "page", instagram["aria-current"]
+
+    get instagram["href"]
+
+    assert_response :success
+    assert_select "a.fp-button-current[aria-current='page'][aria-label='Instagram']"
+    refute_select "a.fp-button-current[aria-current='page'][aria-label='Pinterest']"
+    assert_select "[aria-label='Download image']"
+    assert_select "textarea#shareable-caption"
   end
 
   test "instagram format switcher is icon-only with aspect icons labels and titles" do
@@ -419,6 +435,24 @@ class VisualShareTest < ActionDispatch::IntegrationTest
     assert_select "#{retry_button}[hidden]"
     assert_select "#{retry_button} button", text: "Try again"
     refute_select ".flat-pack-modal__aside", text: "Preparing image…"
+  end
+
+  def assert_icon_only_share_switcher(color_marks)
+    color_marks.each do |label, mark|
+      selector = "a[aria-label='#{label}'][title='#{label}'][data-shareable-sheet-url]"
+
+      assert_select selector do |nodes|
+        node = nodes.first
+        classes = node["class"].to_s.split
+        assert_includes classes, "p-[var(--button-icon-only-padding-md)]"
+        assert_includes classes, "fp-hit-target"
+        refute_includes node.text, label
+        svg = node.at_css("svg")
+        assert svg, "expected #{label} to render a color brand icon"
+        assert_equal "none", svg["fill"]
+        assert_includes svg.to_html, mark
+      end
+    end
   end
 
   def assert_icon_only_format_switcher(format_keys)
