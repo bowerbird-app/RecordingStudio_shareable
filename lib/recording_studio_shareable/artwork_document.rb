@@ -6,8 +6,15 @@ module RecordingStudioShareable
   # Full HTML document for the renderer. Artwork HTML is host-supplied and
   # already approved. The wrapper only sets the viewport.
   module ArtworkDocument
-    PREVIEW_READY_JS = <<~JS
+    PREVIEW_WRAPPER_VERSION = 1
+    PREVIEW_READY_MESSAGE = "recording-studio-shareable:preview-ready"
+    PREVIEW_READY_JS = <<~JS.freeze
       (function () {
+        try {
+          if (window.parent && window.parent !== window) {
+            window.parent.postMessage("#{PREVIEW_READY_MESSAGE}", "*")
+          }
+        } catch (error) {}
         var settled = false
         function ready () {
           if (settled) return

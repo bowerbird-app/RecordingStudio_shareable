@@ -14,10 +14,7 @@ module RecordingStudioShareable
       session = load_session_from_token
       return head :forbidden unless session.visual?
 
-      html = render_artwork(session)
-      expires_in cache_ttl, public: false
-      render body: ArtworkDocument.wrap(html, format: session.format, preview: true),
-             content_type: "text/html"
+      render_preview(session)
     rescue ShareToken::Invalid, ShareContext::Rejected
       head :forbidden
     rescue ImageRenderer::Unavailable
@@ -48,7 +45,21 @@ module RecordingStudioShareable
                 filename: session.download_filename
     end
 
+    def render_preview(session)
+      cache = PreviewCache.new(session)
+      return if fresh_cache?(cache)
+
+      html = cache.fetch do
+        ArtworkDocument.wrap(render_artwork(session), format: session.format, preview: true)
+      end
+      render body: html, content_type: "text/html"
+    end
+
     def fresh_jpeg?(cache)
+      fresh_cache?(cache)
+    end
+
+    def fresh_cache?(cache)
       expires_in cache_ttl, public: false
       response.headers["ETag"] = %("#{cache.etag}")
       return false unless request.fresh?(response)

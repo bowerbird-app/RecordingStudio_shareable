@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- Share opens the FlatPack modal immediately and shows a FlatPack skeleton while the sheet loads.
+- Preview HTML is cached in `Rails.cache`. A cache hit skips artwork rendering. Preview responses send a strong `ETag` and return `304 Not Modified` for a matching `If-None-Match`.
+
+### Changed
+- Opening a visual share or switching format loads `GET preview` once. The sandboxed preview posts a ready message, and the sheet accepts it only from that iframe window.
+- A failed sheet request replaces the opening skeleton with "This image could not be loaded." and Try again.
+
+### Upgrade notes
+- Hosts that render the lazy share modal should rebuild the stylesheet so the FlatPack skeleton utilities apply.
+- Preview HTML cache keys omit JPEG quality and include a preview-wrapper version. Old preview entries miss once and refill. JPEG cache keys are unchanged.
+
 ## [0.7.7] - 2026-12-24
 
 ### Changed

@@ -2,7 +2,7 @@ import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
   static targets = [
-    "native", "preview", "previewStage", "previewFrame", "previewStatus", "previewRetry",
+    "native", "preview", "previewStage", "previewFrame", "previewStatus", "previewRetry", "sheetSkeleton",
     "caption", "compose", "downloadButton", "downloadLoading", "copyButton", "copyLoading"
   ]
   static values = { url: String, title: String, text: String, imageUrl: String, filename: String }
@@ -10,16 +10,24 @@ export default class extends Controller {
   connect() {
     this.sheetRequest = 0
     this.sheetAbort = null
-    this.previewAbort = null
     this.pendingSheetUrl = null
     this.sheetFailed = false
     this.imageBusy = false
     this.opener = null
     this.previewObserver = null
+    this.previewReadyTimeout = null
+    this.previewReadyReceived = false
+    this.previewWatchSrc = null
+    this.previewLoad = this.previewFrameLoaded.bind(this)
+    this.previewError = this.previewFailed.bind(this)
     this.prepareSheet = this.prepareSheet.bind(this)
     this.restoreFocus = this.restoreFocus.bind(this)
+    this.previewReady = this.previewReady.bind(this)
+    this.closeOnEscape = this.closeOnEscape.bind(this)
+    window.addEventListener("message", this.previewReady)
     if (this.loader) {
       document.addEventListener("click", this.prepareSheet, true)
+      document.addEventListener("keydown", this.closeOnEscape)
       this.bindModalClose()
     }
     this.revealNativeShare()
@@ -30,11 +38,13 @@ export default class extends Controller {
 
   disconnect() {
     this.abortSheetRequest()
-    this.abortPreviewCheck()
+    this.clearPreviewReadyTimeout()
     this.unbindPreview()
+    window.removeEventListener("message", this.previewReady)
     if (!this.loader) return
 
     document.removeEventListener("click", this.prepareSheet, true)
+    document.removeEventListener("keydown", this.closeOnEscape)
     this.unbindModalClose()
   }
 
@@ -52,7 +62,12 @@ export default class extends Controller {
     event.preventDefault()
     this.opener = trigger
     const wasOpen = this.modalIsOpen()
-    if (wasOpen) this.showPendingPreview(trigger)
+    if (wasOpen) {
+      this.showPendingPreview(trigger)
+    } else {
+      this.showPendingSheet()
+      this.openModal(document.getElementById("shareable-sheet"))
+    }
 
     await this.loadSheet(url, { open: !wasOpen })
   }
@@ -100,16 +115,28 @@ export default class extends Controller {
     this.sheetAbort = null
   }
 
+  showPendingSheet() {
+    const skeleton = this.previewNode("sheetSkeleton")
+    const status = this.previewNode("previewStatus")
+    const retry = this.previewNode("previewRetry")
+    this.clearSheetRetry()
+    if (skeleton) skeleton.hidden = false
+    if (status) status.hidden = true
+    if (retry) retry.hidden = true
+  }
+
   showPendingPreview(trigger) {
     const preview = this.previewNode("preview")
     const stage = this.previewNode("previewStage")
     const frame = this.previewNode("previewFrame")
     const status = this.previewNode("previewStatus")
     const retry = this.previewNode("previewRetry")
-    if (!preview && !stage && !frame) return
+    const skeleton = this.previewNode("sheetSkeleton")
+    if (!preview && !stage && !frame && !skeleton) return
 
     this.abortPreviewLoad(frame)
     this.clearSheetRetry()
+    if (skeleton) skeleton.hidden = false
     if (preview) preview.setAttribute("aria-busy", "true")
     if (status) status.hidden = true
     if (retry) retry.hidden = true
@@ -117,11 +144,14 @@ export default class extends Controller {
   }
 
   abortPreviewLoad(frame = this.previewNode("previewFrame")) {
-    this.abortPreviewCheck()
+    this.clearPreviewReadyTimeout()
+    this.previewReadyReceived = false
     if (!frame) return
 
     const source = frame.getAttribute("src")
     if (source) frame.dataset.previewSrc = source
+    delete frame.dataset.previewReady
+    this.previewWatchSrc = null
     frame.hidden = true
     frame.removeAttribute("src")
   }
@@ -147,7 +177,26 @@ export default class extends Controller {
     this.sheetFailed = true
     const modal = document.getElementById("shareable-sheet")
     if (modal && this.pendingSheetUrl) modal.dataset.shareableSheetRetry = this.pendingSheetUrl
+    this.hideSheetSkeleton()
     this.previewFailed({ force: true })
+  }
+
+  hideSheetSkeleton() {
+    const skeleton = this.previewNode("sheetSkeleton")
+    if (skeleton) skeleton.hidden = true
+  }
+
+  armPreviewFrame() {
+    const frame = this.previewNode("previewFrame")
+    if (!frame) return
+
+    const source = frame.getAttribute("src") || frame.dataset.previewSrc
+    if (!source) return
+
+    frame.dataset.previewSrc = source
+    this.bindPreview()
+    if (frame.getAttribute("src") !== source) frame.setAttribute("src", source)
+    this.watchPreview(frame)
   }
 
   clearSheetRetry() {
@@ -179,6 +228,7 @@ export default class extends Controller {
     if (!current) return
 
     if (this.modalIsOpen()) {
+      this.adoptSheetController(current, next)
       this.copyShareValues(current, next)
       const nextDialog = next.querySelector("[role='dialog']")
       const dialog = current.querySelector("[role='dialog']")
@@ -186,6 +236,7 @@ export default class extends Controller {
         dialog.replaceWith(nextDialog)
         this.keepDialogOpen(nextDialog)
       }
+      this.armPreviewFrame()
       this.refreshSheet(current)
       return
     }
@@ -193,6 +244,7 @@ export default class extends Controller {
     const reopen = this.modalIsOpen() || open
     current.replaceWith(next)
     this.bindModalClose()
+    this.armPreviewFrame()
     if (!reopen) return
 
     this.afterConnect(() => this.openModal(document.getElementById("shareable-sheet")))
@@ -206,6 +258,19 @@ export default class extends Controller {
 
   afterConnect(callback) {
     requestAnimationFrame(() => requestAnimationFrame(callback))
+  }
+
+  adoptSheetController(current, next) {
+    const nextController = next.getAttribute("data-controller") || ""
+    if (!nextController.split(/\s+/).includes("recording-studio-shareable--share")) return
+
+    const currentController = current.getAttribute("data-controller") || ""
+    if (currentController.split(/\s+/).includes("recording-studio-shareable--share")) return
+
+    current.setAttribute(
+      "data-controller",
+      [currentController, "recording-studio-shareable--share"].filter(Boolean).join(" ")
+    )
   }
 
   copyShareValues(current, next) {
@@ -259,9 +324,18 @@ export default class extends Controller {
     this.modalElement?.removeEventListener("flat-pack:modal-closed", this.restoreFocus)
   }
 
+  closeOnEscape(event) {
+    if (event.key !== "Escape" || !this.modalIsOpen()) return
+
+    const modal = document.getElementById("shareable-sheet")
+    const controller = this.application.getControllerForElementAndIdentifier(modal, "flat-pack--modal")
+    controller?.close()
+  }
+
   restoreFocus() {
     this.abortSheetRequest()
     this.abortPreviewLoad()
+    this.clearPreviewReadyTimeout()
     if (this.opener && typeof this.opener.focus === "function") this.opener.focus()
   }
 
@@ -326,7 +400,9 @@ export default class extends Controller {
     this.previewObserver = new ResizeObserver(() => this.scalePreview())
     this.previewObserver.observe(stage)
     this.scalePreview()
-    this.verifyPreview(frame)
+    if (!frame.getAttribute("src") && frame.dataset.previewSrc && !frame.dataset.previewReady) return
+
+    this.watchPreview(frame)
   }
 
   unbindPreview() {
@@ -347,33 +423,67 @@ export default class extends Controller {
     frame.style.transform = `scale(${stage.clientWidth / width})`
   }
 
-  async verifyPreview(frame) {
-    const source = frame.getAttribute("src")
-    if (!source) return
+  watchPreview(frame) {
+    this.clearPreviewReadyTimeout()
+    if (!frame || !frame.getAttribute("src")) return
 
-    this.abortPreviewCheck()
-    this.previewAbort = new AbortController()
-    try {
-      const response = await fetch(source, {
-        credentials: "same-origin",
-        signal: this.previewAbort.signal
-      })
-      if (!response.ok) {
-        this.previewFailed({ force: true })
-        return
-      }
+    if (frame.dataset.previewReady === "true") {
+      this.previewReadyReceived = true
       this.previewLoaded()
-    } catch (error) {
-      if (error && error.name === "AbortError") return
-      this.previewFailed({ force: true })
+      return
     }
+
+    const source = frame.getAttribute("src")
+    this.listenForPreviewFrame(frame)
+    if (this.previewWatchSrc === source && this.previewReadyTimeout) return
+
+    this.previewReadyReceived = false
+    this.previewWatchSrc = source
+    frame.hidden = true
+    this.previewReadyTimeout = setTimeout(() => {
+      if (!this.previewReadyReceived) this.previewFailed({ force: true })
+    }, 20000)
   }
 
-  abortPreviewCheck() {
-    if (!this.previewAbort) return
+  listenForPreviewFrame(frame) {
+    if (frame.dataset.previewListen === "true") return
 
-    this.previewAbort.abort()
-    this.previewAbort = null
+    frame.dataset.previewListen = "true"
+    frame.addEventListener("load", this.previewLoad)
+    frame.addEventListener("error", this.previewError)
+  }
+
+  previewReady(event) {
+    const frame = this.hasPreviewFrameTarget ? this.previewFrameTarget : this.previewNode("previewFrame")
+    if (!frame || event.source !== frame.contentWindow) return
+    if (event.data !== "recording-studio-shareable:preview-ready") return
+    if (!frame.getAttribute("src")) return
+
+    this.previewReadyReceived = true
+    frame.dataset.previewReady = "true"
+    this.clearPreviewReadyTimeout()
+    this.previewLoaded()
+  }
+
+  previewFrameLoaded() {
+    const frame = this.hasPreviewFrameTarget ? this.previewFrameTarget : this.previewNode("previewFrame")
+    if (!frame || !frame.getAttribute("src")) return
+    if (this.previewReadyReceived || frame.dataset.previewReady === "true") {
+      this.previewLoaded()
+      return
+    }
+
+    this.clearPreviewReadyTimeout()
+    this.previewReadyTimeout = setTimeout(() => {
+      if (!this.previewReadyReceived) this.previewFailed({ force: true })
+    }, 250)
+  }
+
+  clearPreviewReadyTimeout() {
+    if (!this.previewReadyTimeout) return
+
+    clearTimeout(this.previewReadyTimeout)
+    this.previewReadyTimeout = null
   }
 
   previewLoaded() {
@@ -392,6 +502,7 @@ export default class extends Controller {
     const frame = this.hasPreviewFrameTarget ? this.previewFrameTarget : this.previewNode("previewFrame")
     if (!options.force && frame && !frame.getAttribute("src")) return
 
+    this.clearPreviewReadyTimeout()
     const preview = this.hasPreviewTarget ? this.previewTarget : this.previewNode("preview")
     const status = this.hasPreviewStatusTarget ? this.previewStatusTarget : this.previewNode("previewStatus")
     const retry = this.hasPreviewRetryTarget ? this.previewRetryTarget : this.previewNode("previewRetry")
@@ -408,6 +519,7 @@ export default class extends Controller {
     const retryUrl = this.sheetRetryUrl()
     if (retryUrl) {
       this.clearSheetRetry()
+      this.showPendingSheet()
       this.showPendingPreview({ getAttribute: () => null })
       const loader = this.loaderController()
       loader?.loadSheet(retryUrl, { open: false })
