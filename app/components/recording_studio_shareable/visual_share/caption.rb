@@ -8,10 +8,11 @@ module RecordingStudioShareable
       private
 
       def caption_section
-        return if @session.caption.blank? && @session.url.blank?
+        parts = [caption_label, caption_field, copy_actions].compact
+        return if parts.empty?
 
         content_tag(:div, class: "flex flex-col gap-3") do
-          safe_join([caption_label, caption_field, copy_actions].compact)
+          safe_join(parts)
         end
       end
 
@@ -39,7 +40,7 @@ module RecordingStudioShareable
       end
 
       def copy_actions
-        buttons = [copy_url_button, copy_caption, compose_button].compact
+        buttons = [copy_caption, compose_button].compact
         return if buttons.empty?
 
         content_tag(:div, class: "flex flex-wrap items-center justify-end gap-2") do
@@ -55,18 +56,6 @@ module RecordingStudioShareable
           label: "Copy caption",
           style: :secondary,
           size: :md
-        )
-      end
-
-      def copy_url_button
-        return if @session.url.blank?
-
-        render FlatPack::CopyButton::Component.new(
-          text: @session.url,
-          label: "Copy link",
-          style: :secondary,
-          size: :md,
-          class: "shrink-0 whitespace-nowrap"
         )
       end
 

@@ -86,6 +86,33 @@ class VisualSharePreviewBrowserTest < ActiveSupport::TestCase
     assert copy_loading.at_css(".fp-spinner")
   end
 
+  test "header copy link copies the public url" do
+    sign_in
+    @browser.command(
+      "Browser.grantPermissions",
+      origin: "http://127.0.0.1:#{@port}",
+      permissions: [ "clipboardReadWrite", "clipboardSanitizedWrite" ]
+    )
+    @page.go_to(app_url("/coverage"))
+    @page.at_css("[data-shareable-sheet-url]").click
+    wait_for(".fp-modal__header-actions [aria-label='Copy link']")
+    labelledby = @page.at_css("[role='dialog']").attribute("aria-labelledby")
+    assert_equal "Share", @page.at_css("##{labelledby}").text.strip
+    refute @page.at_css(".flat-pack-modal__body [aria-label='Copy link']")
+
+    expected = @page.evaluate(<<~JS)
+      return document.querySelector(".fp-modal__header-actions [data-flat-pack--clipboard-text-value]")
+        ?.getAttribute("data-flat-pack--clipboard-text-value")
+    JS
+    @page.execute(<<~JS)
+      window.__copiedShareUrl = null
+      navigator.clipboard.writeText = async (text) => { window.__copiedShareUrl = text }
+    JS
+    @page.at_css(".fp-modal__header-actions [aria-label='Copy link']").click
+    wait_until { @page.at_css(".fp-modal__header-actions [data-fp-clipboard-state='copied']") }
+    assert_equal expected, @page.evaluate("return window.__copiedShareUrl")
+  end
+
   test "clicking a social switcher button selects that share" do
     sign_in
     @page.go_to(app_url("/coverage"))
