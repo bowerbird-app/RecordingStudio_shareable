@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.7.8] - 2026-12-24
+
+### Changed
+- Share opens the FlatPack modal immediately and shows a FlatPack skeleton while the sheet loads.
+- Opening a visual share or switching format loads `GET preview` once. The sandboxed preview posts `preview-ready`, and the sheet accepts it only when `event.source` is that iframe window.
+- `PreviewCache` stores preview HTML in `Rails.cache`. A cache hit skips artwork rendering. Preview responses send a strong `ETag` and return `304 Not Modified`. The preview key includes `preview_wrapper_version` and omits JPEG quality.
+
+### Fixed
+- A failed sheet request replaces the opening skeleton with "This image could not be loaded." and Try again.
+
+### Upgrade notes
+- Hosts that render the lazy share modal should rebuild the stylesheet so the FlatPack skeleton utilities apply.
+- Preview HTML cache keys omit JPEG quality and include a preview-wrapper version. Old preview entries miss once and refill. JPEG cache keys are unchanged.
+
 ## [0.7.7] - 2026-12-24
 
 ### Changed
@@ -290,7 +304,8 @@ New addons copied from this template are born on Recording Studio 4.x.
 - Comprehensive README and documentation
 - Basic test suite with Minitest
 
-[Unreleased]: https://github.com/bowerbird-app/recording_studio_shareable/compare/v0.7.7...HEAD
+[Unreleased]: https://github.com/bowerbird-app/recording_studio_shareable/compare/v0.7.8...HEAD
+[0.7.8]: https://github.com/bowerbird-app/recording_studio_shareable/compare/v0.7.7...v0.7.8
 [0.7.7]: https://github.com/bowerbird-app/recording_studio_shareable/compare/v0.7.6...v0.7.7
 [0.7.6]: https://github.com/bowerbird-app/recording_studio_shareable/compare/v0.7.5...v0.7.6
 [0.7.5]: https://github.com/bowerbird-app/recording_studio_shareable/compare/v0.7.4...v0.7.5

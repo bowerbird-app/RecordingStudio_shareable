@@ -51,12 +51,13 @@ module RecordingStudioShareable
 
       def preview_iframe_attributes(format)
         path = helpers.shareable_preview_path(@session)
-        { src: path, title: "#{@session.share_label} #{format.label} preview",
+        { title: "#{@session.share_label} #{format.label} preview",
           width: format.width, height: format.height, sandbox: "allow-scripts", tabindex: "-1",
+          hidden: true,
           class: "pointer-events-none absolute left-0 top-0 border-0",
           style: "width: #{format.width}px; height: #{format.height}px; transform-origin: top left;",
           data: { preview_src: path, recording_studio_shareable__share_target: "previewFrame",
-                  action: "load->recording-studio-shareable--share#previewLoaded " \
+                  action: "load->recording-studio-shareable--share#previewFrameLoaded " \
                           "error->recording-studio-shareable--share#previewFailed" } }
       end
 

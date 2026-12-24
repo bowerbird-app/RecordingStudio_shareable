@@ -67,6 +67,49 @@ class ImageHttpCacheTest < ActionDispatch::IntegrationTest
     assert_equal first, Thread.current[:artwork_calls].to_i
   end
 
+  test "preview html stays private, honors conditional get, and skips artwork on a cache hit" do
+    probe_artwork_renders!
+
+    get recording_studio_shareable.preview_path(token: @session.token)
+    assert_response :success
+    assert_equal "text/html", response.media_type
+    assert_private_cache
+    first = Thread.current[:artwork_calls].to_i
+    assert_operator first, :>=, 1
+    etag = response.headers["ETag"]
+
+    get recording_studio_shareable.preview_path(token: @session.token)
+    assert_response :success
+    assert_equal first, Thread.current[:artwork_calls].to_i
+    assert_equal etag, response.headers["ETag"]
+
+    get recording_studio_shareable.preview_path(token: @session.token), headers: { "If-None-Match" => etag }
+    assert_response :not_modified
+    assert_private_cache
+    assert_equal first, Thread.current[:artwork_calls].to_i
+  end
+
+  test "preview etag ignores jpeg quality and changes with format" do
+    original_quality = RecordingStudioShareable.configuration.jpeg_quality
+    get recording_studio_shareable.preview_path(token: @session.token)
+    preview_etag = response.headers["ETag"]
+
+    RecordingStudioShareable.configuration.jpeg_quality = 70
+    get recording_studio_shareable.preview_path(token: @session.token)
+    assert_equal preview_etag, response.headers["ETag"]
+
+    story = RecordingStudioShareable::ShareSession.for(
+      @coverage,
+      share: :announcement,
+      format: :story,
+      context: { press_kit: @press_kit }
+    )
+    get recording_studio_shareable.preview_path(token: story.token)
+    refute_equal preview_etag, response.headers["ETag"]
+  ensure
+    RecordingStudioShareable.configuration.jpeg_quality = original_quality
+  end
+
   test "etag changes when the format changes" do
     get recording_studio_shareable.image_path(token: @session.token)
     square_etag = response.headers["ETag"]

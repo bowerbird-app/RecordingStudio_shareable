@@ -34,6 +34,14 @@ class VisualShareTest < ActionDispatch::IntegrationTest
     refute_select "#shareable-sheet .fp-modal--split"
     assert_includes response.body, "@hotwired/turbo-rails"
     refute_select "#shareable-sheet img[alt*='Story']"
+    refute_includes response.body, "Preparing share"
+    assert_select "#shareable-sheet [data-recording-studio-shareable--share-target='sheetSkeleton'][aria-busy='true']"
+    assert_select "#shareable-sheet [data-recording-studio-shareable--share-target='sheetSkeleton'] [role='status']",
+                  minimum: 4
+    assert_select "#shareable-sheet [data-recording-studio-shareable--share-target='previewStatus'][hidden]",
+                  text: "This image could not be loaded."
+    assert_select "#shareable-sheet [data-recording-studio-shareable--share-target='previewRetry'][hidden] button",
+                  text: "Try again"
   end
 
   test "coverage list shares one lazy modal across rows" do
@@ -270,6 +278,7 @@ class VisualShareTest < ActionDispatch::IntegrationTest
     assert_includes cache_control, "private"
     assert_includes cache_control, "max-age=#{RecordingStudioShareable.configuration.image_cache_ttl.to_i}"
     refute_includes cache_control, "public"
+    assert_match(/\A"[0-9a-f]{64}"\z/, response.headers["ETag"].to_s)
     assert_equal "SAMEORIGIN", response.headers["X-Frame-Options"]
   ensure
     RecordingStudioShareable.configuration.image_renderer = original_renderer
@@ -400,9 +409,11 @@ class VisualShareTest < ActionDispatch::IntegrationTest
       assert_equal preset.width.to_s, iframe["width"]
       assert_equal preset.height.to_s, iframe["height"]
       assert_equal "-1", iframe["tabindex"]
-      assert_includes iframe["src"].to_s, "/recording_studio_shareable/preview"
+      assert_nil iframe["src"]
+      assert_includes iframe["data-preview-src"].to_s, "/recording_studio_shareable/preview"
       assert_includes iframe["title"].to_s, preset.label
       assert_includes iframe["style"].to_s, "transform-origin: top left"
+      assert iframe.key?("hidden")
     end
     assert_select "#{status}[hidden]", text: "This image could not be loaded."
     assert_select "#{retry_button}[hidden]"

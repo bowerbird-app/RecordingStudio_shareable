@@ -268,6 +268,8 @@ class VisualShareUnitsTest < Minitest::Test
     assert_includes html, "document.fonts"
     assert_includes html, "document.images"
     assert_includes html, "window.__shareableReady"
+    assert_includes html, "window.parent.postMessage"
+    assert_includes html, RecordingStudioShareable::ArtworkDocument::PREVIEW_READY_MESSAGE
   end
 
   def test_ferrum_renderer_blocks_file_urls
