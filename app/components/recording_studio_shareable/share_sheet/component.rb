@@ -2,7 +2,7 @@
 
 module RecordingStudioShareable
   module ShareSheet
-    # Full modal for the lazy sheet. Visual shares split with a left aside.
+    # Full modal for the lazy sheet. Visual shares split with a right aside.
     class Component < ViewComponent::Base
       def initialize(session:, modal_id:)
         super()
@@ -36,8 +36,8 @@ module RecordingStudioShareable
 
       def visual_modal
         modal = visual_shell
-        modal.aside { render VisualShare::Component.new(session: @session, part: :aside) }
-        modal.body { helpers.safe_join([render(VisualShare::Component.new(session: @session)), toast]) }
+        modal.body { helpers.safe_join([render(VisualShare::Component.new(session: @session, part: :aside)), toast]) }
+        modal.aside { render VisualShare::Component.new(session: @session) }
         render modal
       end
 
@@ -47,7 +47,7 @@ module RecordingStudioShareable
           title: "Share",
           size: :"2xl",
           scroll: :page,
-          aside_position: :left,
+          aside_position: :right,
           aside_width: :half,
           data: visual_stimulus_data
         )

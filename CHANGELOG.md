@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+- The visual share modal uses FlatPack's right aside. The preview, format switcher, Download image, and Copy image sit in the left body under Share and Close. Named shares, caption, Copy link, Copy caption, compose, and native share sit in the tinted right aside.
+
+### Upgrade notes
+- Hosts that target `.flat-pack-modal__aside` for the visual preview, or `.flat-pack-modal__body` for the caption controls, should swap those selectors. The modal now sets `aside_position: :right`. FlatPack's split modal stacks header, aside, then body below 768px, so share controls appear above the preview on a phone. This gem still does not declare a `flat_pack` runtime dependency. No FlatPack pin change is required for this layout.
+
 ## [0.7.9] - 2026-12-24
 
 ### Changed
