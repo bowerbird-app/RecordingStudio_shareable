@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.8.0] - 2026-12-31
+
+### Changed
+- Development and dummy GitHub pins moved to the current latest tags. Runtime gemspec floors are unchanged (`recording_studio` `>= 7.0, < 8.0`, `view_component` `>= 4.14, < 5`). These GitHub pins are development and dummy/test dependencies. This gem still does not declare a `flat_pack` runtime dependency.
+- Root Gemfile: Recording Studio `v7.7.1` → `v7.17.0`, FlatPack `v0.5.41` → `v0.5.42`.
+- Dummy addon pins: Accessible `v0.54.0` → `v0.70.0`, API `v1.15.0` → `v1.33.0`, Attachable `v0.32.1` → `v0.49.2`, Cache `v0.7.0` → `v0.10.0`, Icons `v0.4.1` → `v0.5.0`, Logs `v0.8.1` → `v0.9.0`, Metrics `v0.9.1` → `v0.11.1`, Moveable `v6.0.1` → `v6.1.1`, Publishable `v1.2.1` → `v1.18.1`, Root Switchable `v0.16.0` → `v0.22.1`, Trashable `v1.2.0` → `v1.3.4`. Dummy Recording Studio and FlatPack match the root pins.
+- Touched GitHub pins now use `~> major.minor` with the tag.
+- Dummy boot sets `RecordingStudioApi.configuration.root_type = "Workspace"`. API 1.26 raises at boot when the public API has no `root_type`.
+- Dummy schema adds Publishable `first_published_at` and Attachable `rights_confirmed_at`, `rights_confirmed_by`, and `slot`.
+
+### Upgrade notes
+- Hosts keep the gemspec floors. Dummy and development GitHub tags moved as listed above.
+- Dummy hosts that load API 1.26 or newer need `config.root_type`. This dummy uses `Workspace`.
+- Dummy hosts that load Publishable 1.7 or newer need the `first_published_at` column. Dummy hosts that load Attachable 0.39 or 0.46 need the rights-confirmation and slot columns.
+- Rebuild the dummy stylesheet if the host Tailwind build does not already scan the new FlatPack utilities.
+
 ## [0.7.10] - 2026-12-24
 
 ### Changed
@@ -324,7 +340,8 @@ New addons copied from this template are born on Recording Studio 4.x.
 - Comprehensive README and documentation
 - Basic test suite with Minitest
 
-[Unreleased]: https://github.com/bowerbird-app/recording_studio_shareable/compare/v0.7.10...HEAD
+[Unreleased]: https://github.com/bowerbird-app/recording_studio_shareable/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/bowerbird-app/recording_studio_shareable/compare/v0.7.10...v0.8.0
 [0.7.10]: https://github.com/bowerbird-app/recording_studio_shareable/compare/v0.7.9...v0.7.10
 [0.7.9]: https://github.com/bowerbird-app/recording_studio_shareable/compare/v0.7.8...v0.7.9
 [0.7.8]: https://github.com/bowerbird-app/recording_studio_shareable/compare/v0.7.7...v0.7.8

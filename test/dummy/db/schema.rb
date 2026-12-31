@@ -15,15 +15,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_120000) do
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
 
-  create_table "press_coverages", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
-    t.string "title"
-    t.string "outlet"
-    t.string "quote"
-    t.boolean "printable", default: true, null: false
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-  end
-
   create_table "folders", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.datetime "created_at", null: false
     t.string "name"
@@ -33,6 +24,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_120000) do
   create_table "pages", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.datetime "created_at", null: false
     t.string "title"
+    t.datetime "updated_at", null: false
+  end
+
+  create_table "press_coverages", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.string "title"
+    t.string "outlet"
+    t.string "quote"
+    t.boolean "printable", default: true, null: false
+    t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
   end
 
@@ -100,9 +100,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_120000) do
     t.text "caption"
     t.text "credit"
     t.text "alt_text"
+    t.datetime "rights_confirmed_at"
+    t.string "rights_confirmed_by"
+    t.string "slot"
     t.index ["attachment_kind", "content_type"], name: "idx_rs_attachable_kind_type"
     t.index ["attachment_kind"], name: "idx_on_attachment_kind_d683071625"
     t.index ["root_recording_id"], name: "index_rs_attachable_attachments_on_root_recording_id"
+    t.index ["slot"], name: "index_rs_attachable_attachments_on_slot"
   end
 
   create_table "recording_studio_attachable_libraries", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -157,7 +161,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_120000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.uuid "social_image_attachment_recording_id"
+    t.datetime "first_published_at"
     t.index ["canonical_url"], name: "index_rs_publishables_on_canonical_url"
+    t.index ["first_published_at"], name: "index_rs_publishables_on_first_published_at"
     t.index ["slug"], name: "index_rs_publishables_on_slug"
     t.index ["social_image_attachment_recording_id"], name: "index_rs_publishables_on_social_image_attachment_recording_id"
     t.index ["status", "publish_at", "unpublish_at"], name: "index_rs_publishables_on_state_window"

@@ -4,6 +4,8 @@
 # the list. API 1.15 declares RecordingStudioApi::AdminApi only when an admin
 # root is configured, and then registers that type itself.
 RecordingStudioApi.configuration.admin_root_recordable_type_names = []
+# API 1.26 requires every API to declare the root type its keys belong to.
+RecordingStudioApi.configuration.root_type = "Workspace"
 
 RecordingStudio.configure do |config|
   # Registered delegated_type recordables (strings or classes)
