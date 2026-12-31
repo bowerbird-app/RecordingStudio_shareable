@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Touched GitHub pins now use `~> major.minor` with the tag.
 - Dummy boot sets `RecordingStudioApi.configuration.root_type = "Workspace"`. API 1.26 raises at boot when the public API has no `root_type`.
 - Dummy schema adds Publishable `first_published_at` and Attachable `rights_confirmed_at`, `rights_confirmed_by`, and `slot`.
+- Security: lockfile-only dependency updates (root `nokogiri` 1.19.7 → 1.20.0, `puma` 8.1.0 → 8.2.1, `rack` 3.2.8 → 3.2.9, `simplecov` 1.3.2 → 1.3.3, `action_text-trix` 2.1.19 → 2.1.21, `crass` 1.0.8 → 1.0.10; dummy `nokogiri` 1.19.7 → 1.20.0). Root Puma pin loosened from exact `8.1.0` to `~> 8.1` so the patched 8.x release can resolve.
 
 ### Upgrade notes
 - Hosts keep the gemspec floors. Dummy and development GitHub tags moved as listed above.

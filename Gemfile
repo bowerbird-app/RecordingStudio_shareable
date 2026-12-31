@@ -11,7 +11,7 @@ gem "recording_studio", "~> 7.17", github: "bowerbird-app/RecordingStudio", tag:
 gem "flat_pack", "~> 0.5", github: "bowerbird-app/flatpack", tag: "v0.5.42"
 
 gem "devise"
-gem "puma", "8.1.0"
+gem "puma", "~> 8.1"
 gem "sprockets-rails"
 
 group :development, :test do

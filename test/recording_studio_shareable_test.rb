@@ -118,7 +118,7 @@ class RecordingStudioShareableTest < Minitest::Test
     assert_includes root_gemfile, 'gem "flat_pack", "~> 0.5"'
     refute_includes root_gemfile, 'tag: "v7.7.1"'
     refute_includes root_gemfile, 'tag: "v0.5.41"'
-    assert_includes root_gemfile, 'gem "puma", "8.1.0"'
+    assert_includes root_gemfile, 'gem "puma", "~> 8.1"'
     refute_includes root_gemfile, 'tag: "v4.5.0"'
     refute_includes gemfile, 'tag: "v0.1.196"'
     refute_includes gemfile, "recording_studio/v3.0.0"
