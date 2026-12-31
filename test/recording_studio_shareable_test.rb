@@ -4,7 +4,7 @@ require "test_helper"
 
 class RecordingStudioShareableTest < Minitest::Test
   def test_version_matches_release
-    assert_equal "0.7.10", ::RecordingStudioShareable::VERSION
+    assert_equal "0.8.0", ::RecordingStudioShareable::VERSION
   end
 
   def test_engine_exists
@@ -53,18 +53,24 @@ class RecordingStudioShareableTest < Minitest::Test
   def test_dummy_gemfile_pins_verified_core_7_github_tags
     gemfile = File.read(File.expand_path("dummy/Gemfile", __dir__))
 
-    assert_includes gemfile, 'github: "bowerbird-app/RecordingStudio", tag: "v7.7.1"'
-    assert_includes gemfile, 'github: "bowerbird-app/RecordingStudio_accessible", tag: "v0.54.0"'
+    assert_includes gemfile, 'github: "bowerbird-app/RecordingStudio", tag: "v7.17.0"'
+    assert_includes gemfile, '"~> 7.17"'
+    assert_includes gemfile, 'github: "bowerbird-app/RecordingStudio_accessible", tag: "v0.70.0"'
+    assert_includes gemfile, '"~> 0.70"'
     refute_includes gemfile, 'tag: "v0.15.0"'
     refute_includes gemfile, 'tag: "v0.10.1"'
-    assert_includes gemfile, 'github: "bowerbird-app/RecordingStudio_root_switchable", tag: "v0.16.0"'
+    assert_includes gemfile, 'github: "bowerbird-app/RecordingStudio_root_switchable", tag: "v0.22.1"'
+    assert_includes gemfile, '"~> 0.22"'
+    refute_includes gemfile, 'github: "bowerbird-app/RecordingStudio_root_switchable", tag: "v0.16.0"'
     refute_includes gemfile, 'github: "bowerbird-app/RecordingStudio_root_switchable", tag: "v0.9.0"'
-    assert_includes gemfile, 'github: "bowerbird-app/RecordingStudio_cache", tag: "v0.7.0"'
+    assert_includes gemfile, 'github: "bowerbird-app/RecordingStudio_cache", tag: "v0.10.0"'
+    assert_includes gemfile, '"~> 0.10"'
+    refute_includes gemfile, 'github: "bowerbird-app/RecordingStudio_cache", tag: "v0.7.0"'
     refute_includes gemfile, 'github: "bowerbird-app/RecordingStudio_cache", tag: "v0.6.3"'
-    refute_includes gemfile, 'tag: "v0.5.0"'
     refute_includes gemfile, 'tag: "v0.6.0"'
     refute_includes gemfile, 'tag: "v0.5.1"'
-    assert_includes gemfile, 'github: "bowerbird-app/flatpack", tag: "v0.5.41"'
+    assert_includes gemfile, 'github: "bowerbird-app/flatpack", tag: "v0.5.42"'
+    refute_includes gemfile, 'tag: "v0.5.41"'
     refute_includes gemfile, 'tag: "v0.5.39"'
     refute_includes gemfile, 'tag: "v0.5.38"'
     refute_includes gemfile, 'tag: "v0.5.36"'
@@ -74,25 +80,45 @@ class RecordingStudioShareableTest < Minitest::Test
     refute_includes gemfile, 'tag: "v0.1.329"'
     refute_includes gemfile, 'tag: "v0.1.235"'
     refute_includes gemfile, 'tag: "v0.1.213"'
-    assert_includes gemfile, 'github: "bowerbird-app/RecordingStudio_publishable", tag: "v1.2.1"'
+    assert_includes gemfile, 'github: "bowerbird-app/RecordingStudio_publishable", tag: "v1.18.1"'
+    assert_includes gemfile, '"~> 1.18"'
+    refute_includes gemfile, 'github: "bowerbird-app/RecordingStudio_publishable", tag: "v1.2.1"'
     refute_includes gemfile, 'github: "bowerbird-app/RecordingStudio_publishable", tag: "v0.18.1"'
     refute_includes gemfile, 'github: "bowerbird-app/RecordingStudio_publishable", tag: "v0.8.1"'
-    assert_includes gemfile, 'github: "bowerbird-app/RecordingStudio_attachable", tag: "v0.32.1"'
-    assert_includes gemfile, 'github: "bowerbird-app/RecordingStudio_api", tag: "v1.15.0"'
-    assert_includes gemfile, 'github: "bowerbird-app/RecordingStudio_moveable", tag: "v6.0.1"'
-    assert_includes gemfile, 'github: "bowerbird-app/RecordingStudio_trashable", tag: "v1.2.0"'
-    assert_includes gemfile, 'github: "bowerbird-app/RecordingStudio_metrics", tag: "v0.9.1"'
+    assert_includes gemfile, 'github: "bowerbird-app/RecordingStudio_attachable", tag: "v0.49.2"'
+    assert_includes gemfile, '"~> 0.49"'
+    refute_includes gemfile, 'github: "bowerbird-app/RecordingStudio_attachable", tag: "v0.32.1"'
+    assert_includes gemfile, 'github: "bowerbird-app/RecordingStudio_api", tag: "v1.33.0"'
+    assert_includes gemfile, '"~> 1.33"'
+    refute_includes gemfile, 'github: "bowerbird-app/RecordingStudio_api", tag: "v1.15.0"'
+    assert_includes gemfile, 'github: "bowerbird-app/RecordingStudio_moveable", tag: "v6.1.1"'
+    assert_includes gemfile, '"~> 6.1"'
+    refute_includes gemfile, 'github: "bowerbird-app/RecordingStudio_moveable", tag: "v6.0.1"'
+    assert_includes gemfile, 'github: "bowerbird-app/RecordingStudio_trashable", tag: "v1.3.4"'
+    assert_includes gemfile, '"~> 1.3"'
+    refute_includes gemfile, 'github: "bowerbird-app/RecordingStudio_trashable", tag: "v1.2.0"'
+    assert_includes gemfile, 'github: "bowerbird-app/RecordingStudio_metrics", tag: "v0.11.1"'
+    assert_includes gemfile, '"~> 0.11"'
+    refute_includes gemfile, 'github: "bowerbird-app/RecordingStudio_metrics", tag: "v0.9.1"'
     refute_includes gemfile, 'github: "bowerbird-app/RecordingStudio_metrics", tag: "v0.9.0"'
-    assert_includes gemfile, 'github: "bowerbird-app/RecordingStudio_icons", tag: "v0.4.1"'
-    assert_includes gemfile, 'github: "bowerbird-app/RecordingStudio_logs", tag: "v0.8.1"'
+    assert_includes gemfile, 'github: "bowerbird-app/RecordingStudio_icons", tag: "v0.5.0"'
+    assert_includes gemfile, 'gem "recording_studio_icons", "~> 0.5"'
+    refute_includes gemfile, 'github: "bowerbird-app/RecordingStudio_icons", tag: "v0.4.1"'
+    assert_includes gemfile, 'github: "bowerbird-app/RecordingStudio_logs", tag: "v0.9.0"'
+    assert_includes gemfile, '"~> 0.9"'
+    refute_includes gemfile, 'github: "bowerbird-app/RecordingStudio_logs", tag: "v0.8.1"'
     refute_includes gemfile, 'github: "bowerbird-app/RecordingStudio_logs", tag: "v0.8.0"'
     assert_includes gemfile, 'gem "puma", ">= 8.1.2"'
     assert_includes gemfile, 'gem "msgpack", ">= 1.8.7"'
 
     root_gemfile = File.read(File.expand_path("../Gemfile", __dir__))
-    assert_includes root_gemfile, 'github: "bowerbird-app/RecordingStudio", tag: "v7.7.1"'
-    assert_includes root_gemfile, 'github: "bowerbird-app/flatpack", tag: "v0.5.41"'
-    assert_includes root_gemfile, 'gem "puma", "8.1.0"'
+    assert_includes root_gemfile, 'github: "bowerbird-app/RecordingStudio", tag: "v7.17.0"'
+    assert_includes root_gemfile, 'gem "recording_studio", "~> 7.17"'
+    assert_includes root_gemfile, 'github: "bowerbird-app/flatpack", tag: "v0.5.42"'
+    assert_includes root_gemfile, 'gem "flat_pack", "~> 0.5"'
+    refute_includes root_gemfile, 'tag: "v7.7.1"'
+    refute_includes root_gemfile, 'tag: "v0.5.41"'
+    assert_includes root_gemfile, 'gem "puma", "~> 8.1"'
     refute_includes root_gemfile, 'tag: "v4.5.0"'
     refute_includes gemfile, 'tag: "v0.1.196"'
     refute_includes gemfile, "recording_studio/v3.0.0"
@@ -254,6 +280,7 @@ class RecordingStudioShareableTest < Minitest::Test
     assert_includes initializer_source, '"RecordingStudioAttachable::Attachment"'
     refute_includes initializer_source, '"RecordingStudioApi::AdminApi"'
     assert_includes initializer_source, "admin_root_recordable_type_names = []"
+    assert_includes initializer_source, 'root_type = "Workspace"'
     refute_includes initializer_source, "config.include_children"
     refute_includes initializer_source, "config.features."
     refute_includes initializer_source, "v3"
@@ -273,10 +300,12 @@ class RecordingStudioShareableTest < Minitest::Test
     readme = File.read(File.expand_path("../README.md", __dir__))
 
     assert_includes readme, "RecordingStudio"
-    assert_includes readme, "dummy GitHub tag `v7.7.1`"
+    assert_includes readme, "dummy GitHub tag `v7.17.0`"
+    refute_includes readme, "dummy GitHub tag `v7.7.1`"
     refute_includes readme, "dummy GitHub tag `v7.0.0`"
     refute_includes readme, "dummy GitHub tag `v4.5.0`"
-    assert_includes readme, "dummy GitHub tag `v0.5.41`"
+    assert_includes readme, "dummy GitHub tag `v0.5.42`"
+    refute_includes readme, "dummy GitHub tag `v0.5.41`"
     refute_includes readme, "dummy GitHub tag `v0.5.39`"
     refute_includes readme, "dummy GitHub tag `v0.5.38`"
     refute_includes readme, "dummy GitHub tag `v0.5.36`"
@@ -287,16 +316,20 @@ class RecordingStudioShareableTest < Minitest::Test
     refute_includes readme, "dummy GitHub tag `v0.1.235`"
     refute_includes readme, "dummy GitHub tag `v0.1.213`"
     refute_includes readme, "dummy GitHub tag `v0.1.196`"
-    assert_includes readme, "dummy GitHub tag `v1.2.1`"
+    assert_includes readme, "dummy GitHub tag `v1.18.1`"
+    refute_includes readme, "dummy GitHub tag `v1.2.1`"
     refute_includes readme, "dummy GitHub tag `v0.18.1`"
     refute_includes readme, "dummy GitHub tag `v0.8.0`"
-    assert_includes readme, "dummy GitHub tag `v0.54.0`"
+    assert_includes readme, "dummy GitHub tag `v0.70.0`"
+    refute_includes readme, "dummy GitHub tag `v0.54.0`"
     refute_includes readme, "dummy GitHub tag `v0.44.0`"
     refute_includes readme, "dummy GitHub tag `v0.15.0`"
     refute_includes readme, "dummy GitHub tag `v0.10.1`"
-    assert_includes readme, "dummy GitHub tag `v0.16.0`"
+    assert_includes readme, "dummy GitHub tag `v0.22.1`"
+    refute_includes readme, "dummy GitHub tag `v0.16.0`"
     refute_includes readme, "| Root Switchable | dummy GitHub tag `v0.9.0` |"
-    assert_includes readme, "dummy GitHub tag `v0.8.1`"
+    assert_includes readme, "dummy GitHub tag `v0.9.0`"
+    refute_includes readme, "dummy GitHub tag `v0.8.1`"
     refute_includes readme, "dummy GitHub tag `v0.6.0`"
     refute_includes readme, "dummy GitHub tag `v0.5.1`"
     refute_includes readme, "dummy GitHub tag `v4.4.0`"
@@ -305,7 +338,6 @@ class RecordingStudioShareableTest < Minitest::Test
     refute_includes readme, "dummy GitHub tag `v4.2.1`"
     refute_includes readme, "dummy GitHub tag `v4.2.0`"
     refute_includes readme, "v0.1.177"
-    refute_includes readme, "dummy GitHub tag `v0.9.0`"
     refute_includes readme, "v0.1.133"
     refute_includes readme, "v3 declarations"
     refute_includes readme, "RecordingStudio v3"
